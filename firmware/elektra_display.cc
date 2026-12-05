@@ -32,7 +32,7 @@ const lv_color_t TEXT       = lv_color_hex(0xF2EAE0);
 const lv_color_t DUNKEL     = lv_color_hex(0x2A241E);
 
 constexpr int RING_RAND = 8;      // Abstand Ring zum Panelrand, wie im Entwurf
-constexpr int RING_BREITE = 5;      // 12.09.: 3 px waren Florian vom Sofa aus zu duenn
+constexpr int RING_BREITE = 5;      // 12.09.: 3 px waren vom Sofa aus zu duenn
 constexpr int MOND_DURCHMESSER = 92;
 constexpr int SYMBOL_OBEN = 46;       // Abstand der Symbolzeile vom oberen Rand (Entwurf)
 constexpr int SYMBOL_KACHEL = 34;
