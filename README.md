@@ -6,7 +6,7 @@ The firmware is a patched fork of [xiaozhi-esp32](https://github.com/78/xiaozhi-
 the speech and smart-home logic lives in a separate bridge that is not part of
 this repository.
 
-The device is called **Elektra**, and you wake it by saying its name.
+The device is called **Elektra**. You wake it with "Hallo ESP" or a tap on the screen.
 
 ## The idea
 
@@ -18,8 +18,9 @@ The household runs a small stack of its own services on a Raspberry Pi. Elektra
 is the speaker and screen for that stack:
 
 - **You talk to it.** Wake word or tap, then free conversation in German
-  through the OpenAI Realtime API. It can switch lights and blinds, set the
-  thermostat, play internet radio, and read the weather.
+  through OpenAI's speech-to-speech model. It can switch lights and blinds, set the
+  thermostat, play music on the stereo, and read the weather. Since October 2026 it
+  also listens while it speaks, so you can interrupt it.
 - **The house talks to it.** A separate task agent (*heim-agent*) takes
   longer jobs, such as "look this up and tell me later", works on them in the
   background and hands the result back. When the result is ready, Elektra shows
@@ -44,7 +45,7 @@ flowchart LR
         H["heim-agent<br/>task queue + delivery"]
     end
 
-    OAI["OpenAI Realtime API<br/>(speech in and out, German)"]
+    OAI["OpenAI speech model<br/>(speech in and out, German)"]
     C["Claude<br/>works on queued tasks"]
     P["Phone assistant"]
 
@@ -72,7 +73,7 @@ can be tested on a laptop.
 ## What the display shows
 
 A ring carries the state: listening, speaking, thinking. While the device
-sleeps, a moon takes its place. The battery shows up only when it drops below
+sleeps, a moon stands in the middle. The battery shows up only when it drops below
 30 %. Small icons mark waiting messages (envelope) and reminders (bell).
 
 ## What is in this repository
@@ -85,27 +86,30 @@ Only the firmware changes, as patches against xiaozhi-esp32:
 | `02-hi-nach-wake-word.patch` + `hi.ogg` | Local "Hi" right after the wake word, no cloud round trip |
 | `03-elektra-display.patch` + `elektra_display.*` | Board support, display ring and icons, battery |
 | `04-mikrofon-agc.patch` | Two microphones with source separation (AFE `SR` type) instead of one |
-| `05-wake-word-schreibweisen.patch` | Several spellings for the custom wake word, score logging |
+| `05-wake-word-schreibweisen.patch` | Several spellings for the custom wake word, score logging (now only the fallback) |
+| `06-wakenet10-hallo-esp.patch` | Wake word "Hallo ESP" with Espressif's WakeNet10 model from esp-sr master |
+| `07-geraete-aec.patch` | Full duplex: on-device echo cancellation (AFE `FD` type), so Elektra listens while it speaks |
+| `08-wlan-beim-sprechen.patch` | Wi-Fi power saving off while Elektra speaks, so read-outs do not stutter |
+| `09-hi-beim-symboltipp.patch` | The same local "Hi" when you tap an envelope or bell |
 | `sdkconfig.defaults.rundfunk` | Build configuration |
 
 Build instructions and the pitfalls we ran into are in [`firmware/README.md`](firmware/README.md).
 
-## Wake word: where we are stuck
+## Wake word: "Hallo ESP" instead of "Elektra"
 
 Espressif ships about 80 ready-made WakeNet models with fixed names. There is
-none for "Elektra", so we use the **MultiNet workaround** (`CustomWakeWord`
-with the English `mn7_en` command recogniser, six spellings, threshold 4 %).
+none for "Elektra". Until October 2026 we used the **MultiNet workaround**
+(`CustomWakeWord` with the English `mn7_en` command recogniser, six spellings,
+threshold 4 %). From 2 m it triggered on 8 to 13 of 20 calls.
 
-It works, but not well enough: measured on 20 September 2026, **8 of 10 calls
-from 2 m** triggered, with scores of only 4–15 %. A real WakeNet model scores
-close to 1.0 on a clean hit. The AFE logs `wakenet model not found` at start.
-
-We are not pursuing a custom WakeNet model: the name is a common word that is
-registered as a trademark by several companies, and Espressif requires the
-requester to confirm the rights to a wake word. Instead we stay with the
-MultiNet workaround and tune it by measurement: threshold 3 % against 4 %,
-20 calls each from 2 m and 4 m, plus an hour of TV in the room to count false
-triggers.
+We did not ask for a custom model: the name is registered as a trademark by
+several companies, and Espressif requires the requester to confirm the rights
+to a wake word. Since 4 October 2026 Elektra wakes on **"Hallo ESP"**, a German
+WakeNet10 model that Espressif added to esp-sr at the end of September. From
+2 m it triggered on 20 of 20 to 21 calls, and an hour of TV in the room caused
+no false trigger. The device is still called Elektra; only the wake word
+changed. The MultiNet setup stays in `sdkconfig.defaults.rundfunk` as a
+commented-out fallback.
 
 ## Licence
 

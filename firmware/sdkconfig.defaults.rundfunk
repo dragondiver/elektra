@@ -17,27 +17,38 @@ CONFIG_LANGUAGE_DE_DE=y
 # (spike/README.md). Im NVS gesetzte Adressen haben weiterhin Vorrang.
 CONFIG_OTA_URL="http://<bridge-host>:8003/xiaozhi/ota/"
 
-# Wake-Word "Elektra".
+# Wake-Word "Hallo ESP" (seit 04.10.2026): echtes WakeNet10-Modell
+# wn10_de_halloesp aus esp-sr master (Patch 06). Gemessen aus 2 m: 20 Treffer bei
+# 20-21 Rufen; der MultiNet-Umweg mit "Elektra" schaffte 8/20 bis 13/20.
+# Ein eigenes "Elektra"-Modell gibt es nicht (Marken).
 #
-# Espressif hat kein fertiges Elektra-Modell — die rund 80 WakeNet-Modelle
-# tragen feste Namen (Jarvis, Alexa, Computer ...). Ein frei gewaehltes Wort
-# geht nur ueber MultiNet, den Lauterkenner.
-#
-# Wie der Motorwechsel funktioniert (main/audio/engines/afe_audio_engine.cc):
-# Ist ein MultiNet-Modell in den Assets, gewinnt es gegen WakeNet. Die Sprache
-# kommt dann aus index.json, das der Assets-Bau aus diesen Optionen erzeugt —
-# NICHT aus der fest verdrahteten Zeile `language_ = "cn"` in
-# custom_wake_word.cc, die nur greift, wenn gar keine Assets vorhanden sind.
-#
-# Deshalb: englisches MultiNet-Modell waehlen (mn7_en), damit
-# get_language_from_multinet_models() "en" ableitet.
-CONFIG_USE_AFE_WAKE_WORD=n
-CONFIG_USE_CUSTOM_WAKE_WORD=y
-CONFIG_CUSTOM_WAKE_WORD="elektra;electra;elektrah;alektra;hey elektra;hallo elektra"
-CONFIG_CUSTOM_WAKE_WORD_DISPLAY="Elektra"
-CONFIG_CUSTOM_WAKE_WORD_THRESHOLD=4
-CONFIG_SR_MN_EN_MULTINET7_QUANT=y
+# WakeNet gewinnt nur, wenn KEIN MultiNet-Modell in den Assets liegt
+# (afe_audio_engine.cc: ein MultiNet-Modell schlaegt WakeNet).
+CONFIG_USE_AFE_WAKE_WORD=y
+CONFIG_USE_CUSTOM_WAKE_WORD=n
+CONFIG_SR_MN_CN_NONE=y
+CONFIG_SR_MN_EN_NONE=y
+# sdkconfig.defaults.esp32s3 waehlt "Ni hao Xiaozhi"; hier ersetzen.
+# CONFIG_SR_WN_WN9_NIHAOXIAOZHI_TTS is not set
+CONFIG_SR_WN_WN10_DE_HALLOESP=y
 
-# Schlaf: Hintergrundbeleuchtung so weit runter, dass das Atmen des Rings
-# vom Sofa aus noch sichtbar ist. Der Wert wird am Geraet eingestellt.
+# Rueckweg zum MultiNet-Umweg ("Elektra", Patch 05, ohne Patch 06 bauen):
+#   CONFIG_USE_AFE_WAKE_WORD=n
+#   CONFIG_USE_CUSTOM_WAKE_WORD=y
+#   CONFIG_CUSTOM_WAKE_WORD="elektra;electra;elektrah;alektra;hey elektra;hallo elektra"
+#   CONFIG_CUSTOM_WAKE_WORD_DISPLAY="Elektra"
+#   CONFIG_CUSTOM_WAKE_WORD_THRESHOLD=4
+#   CONFIG_SR_MN_EN_MULTINET7_QUANT=y
+
+# Schlaf: Hintergrundbeleuchtung so weit runter, dass der Ring vom Sofa aus
+# noch sichtbar ist (der Ring atmet im Schlaf seit 04.10.2026 nicht mehr).
+# Der Wert wird am Geraet eingestellt.
 CONFIG_ELEKTRA_SCHLAF_HELLIGKEIT=35
+
+# Vollduplex (Spec 2026-10-09): Geräte-AEC an, damit Elektra auch
+# beim Sprechen zuhört (kListeningModeRealtime). Upstream erlaubt die Option für
+# das 1.85C nicht — Patch 07 nimmt das Board in die Kconfig-Liste auf und stellt
+# das AFE auf AFE_TYPE_FD mit den Werten des esphome-intercom-Profils um (siehe
+# README, Abschnitt Vollduplex). Lautsprecher über 70 % erzeugt Restecho; die Bridge
+# begrenzt darauf.
+CONFIG_USE_DEVICE_AEC=y
