@@ -1,0 +1,130 @@
+/* Elektra: die Seite ist das Display bei Nacht. Grund und Farben stammen aus
+   firmware/elektra_display.cc (PANEL, SCHLAF, BERNSTEIN, GRUEN, ORANGE, MOND).
+   Rechts läuft ein rundes Display mit, dessen Ring den Zustand des Abschnitts trägt. */
+:root {
+  --panel: #14110e; --panel2: #1d1915; --kachel: #201b16; --kante: #3a322a;
+  --mond: #d9cdbb; --text: #f2eae0; --leise: #a89a8b; --schlaf: #8a7a66;
+  --bernstein: #e8a33d; --gruen: #86b36b; --orange: #e0763c;
+  --ring: var(--schlaf);
+  --kopf: "Young Serif", "Iowan Old Style", Georgia, serif;
+  --schrift: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Avenir Next", "Helvetica Neue", sans-serif;
+  --mono: "Spline Sans Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; color: var(--text); font-family: var(--schrift); font-size: 1.08rem; line-height: 1.6;
+  background:
+    radial-gradient(ellipse 60% 50% at 78% 40%, color-mix(in srgb, var(--ring) 9%, transparent), transparent 70%),
+    radial-gradient(circle at 20% 110%, #241e18, transparent 55%),
+    var(--panel);
+  background-attachment: fixed;
+  transition: background-color .8s;
+  overflow-x: clip;
+}
+:root[data-sprache="de"] [lang="en"], :root[data-sprache="en"] [lang="de"] { display: none !important; }
+i[lang] { font-style: normal; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-family: var(--kopf); font-weight: 400; letter-spacing: -.01em; line-height: 1.08; text-wrap: balance; }
+h1 { font-size: clamp(3.4rem, 9vw, 7.5rem); color: var(--mond); }
+h2 { font-size: clamp(1.9rem, 3.6vw, 2.9rem); }
+h3 { font-size: 1.05rem; font-weight: 700; }
+a { color: var(--mond); text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:hover { color: var(--bernstein); }
+code { font-family: var(--mono); font-size: .86em; color: var(--mond); background: var(--kachel); padding: .05em .35em; border-radius: 3px; }
+:focus-visible { outline: 2px solid var(--bernstein); outline-offset: 3px; }
+.etikett { font-family: var(--mono); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ring); transition: color .6s; }
+.leise { color: var(--leise); }
+
+/* Kopfleiste */
+.kopf { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; padding: 14px max(22px, 4vw); background: linear-gradient(var(--panel) 40%, transparent); }
+.kopf a.marke { font-family: var(--kopf); font-size: 1.15rem; text-decoration: none; color: var(--mond); }
+.kopf nav { display: flex; gap: 18px; align-items: center; font-family: var(--mono); font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; }
+.kopf nav a { text-decoration: none; color: var(--leise); }
+.kopf nav a:hover, .kopf nav a.an { color: var(--text); }
+.sprachwahl { font: inherit; color: var(--text); background: none; border: 1px solid var(--kante); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+.sprachwahl:hover { border-color: var(--mond); }
+
+/* Lauf: Text links, Display rechts */
+.lauf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 40%); gap: 4vw; padding: 0 max(22px, 4vw); max-width: 1380px; margin: 0 auto; }
+.text { min-width: 0; }
+.buehne { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; place-items: center; }
+.abschnitt { padding: 16vh 0 10vh; display: grid; gap: 1.1rem; max-width: 40rem; scroll-margin-top: 40px; }
+.abschnitt > p { text-wrap: pretty; }
+#start { min-height: 100vh; min-height: 100svh; align-content: center; padding-top: 12vh; }
+.unterzeile { font-size: clamp(1.15rem, 1.8vw, 1.4rem); color: var(--mond); max-width: 32rem; }
+.daten { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--mono); font-size: .8rem; color: var(--leise); }
+.daten b { color: var(--text); font-weight: 500; }
+
+/* Das mitlaufende Display */
+.geraet { position: relative; width: min(34vw, 420px); aspect-ratio: 1; border-radius: 50%; background: #0b0907; box-shadow: 0 0 0 14px #0d0c0b, 0 0 0 15px #2b2622, 0 30px 80px rgba(0,0,0,.6), 0 0 120px color-mix(in srgb, var(--ring) 14%, transparent); transition: box-shadow .8s; }
+.geraet svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.geraet .ring { fill: none; stroke: var(--ring); stroke-width: 5; transition: stroke .5s, opacity .5s; transform-origin: 180px 180px; }
+.geraet .figur { position: absolute; inset: 16%; width: 68%; height: 68%; opacity: 0; transition: opacity .6s; }
+.geraet[data-z="schlaeft"] .ring { opacity: .7; }
+.geraet[data-z="hoert"] .ring { animation: pulsen .95s ease-in-out infinite alternate; }
+.geraet[data-z="arbeitet"] .ring { stroke-dasharray: 179 1000; animation: kreisen 1.15s linear infinite; }
+@keyframes pulsen { from { opacity: 1; } to { opacity: .38; } }
+@keyframes kreisen { to { transform: rotate(360deg); } }
+.geraet .wort { font-family: var(--mono); font-size: 15px; letter-spacing: 2px; fill: var(--ring); transition: fill .5s; }
+.geraet .satz { font-family: var(--schrift); font-size: 22px; fill: var(--text); }
+.geraet[data-figur="1"] .figur { opacity: 1; }
+.geraet[data-figur="1"] .mitte, .geraet[data-figur="1"] .mondbild { display: none; }
+.geraet .symbole { opacity: 0; transition: opacity .4s; }
+.geraet[data-symbole="1"] .symbole { opacity: 1; }
+.unterschrift { margin-top: 30px; text-align: center; font-family: var(--mono); font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--leise); }
+
+/* Zustandswahl */
+.wahl { display: flex; flex-wrap: wrap; gap: 8px; }
+.wahl button { font: inherit; font-family: var(--mono); font-size: .78rem; letter-spacing: .06em; color: var(--text); background: var(--kachel); border: 1px solid var(--kante); border-radius: 999px; padding: 6px 13px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+.wahl button::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--f); }
+.wahl button[aria-pressed="true"] { border-color: var(--f); background: color-mix(in srgb, var(--f) 16%, var(--kachel)); }
+
+/* Tabellen und Listen */
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { text-align: left; padding: 9px 10px 9px 0; border-bottom: 1px solid var(--kante); vertical-align: top; }
+th { font-family: var(--mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--leise); font-weight: 400; }
+td:first-child { white-space: nowrap; }
+.punkt { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+.zahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 14px; }
+.zahl { border-top: 1px solid var(--kante); padding-top: 10px; }
+.zahl b { display: block; font-family: var(--kopf); font-weight: 400; font-size: 2.2rem; color: var(--mond); line-height: 1.1; }
+.zahl span { font-size: .88rem; color: var(--leise); }
+
+/* Bilder und Diagramme */
+figure { margin: .4rem 0 0; }
+figure img { width: 100%; height: auto; display: block; border-radius: 6px; }
+figcaption { margin-top: 8px; font-size: .86rem; color: var(--leise); }
+.diagramm { width: 100%; height: auto; display: block; overflow: visible; }
+.diagramm text { font-family: var(--mono); font-size: 12px; fill: var(--text); }
+.diagramm .klein { font-size: 10.5px; fill: var(--leise); }
+.diagramm .kasten { fill: var(--kachel); stroke: var(--kante); }
+.diagramm .linie { stroke: var(--leise); stroke-width: 1.2; fill: none; }
+.diagramm .weg { stroke: var(--bernstein); stroke-width: 1.6; fill: none; }
+.code { font-family: var(--mono); font-size: .8rem; line-height: 1.55; background: var(--kachel); border: 1px solid var(--kante); border-radius: 6px; padding: 14px 16px; overflow-x: auto; color: var(--mond); margin: 0; }
+.figurbild { display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: center; }
+.figurbild .rund { width: 150px; aspect-ratio: 1; border-radius: 50%; background: #0b0907; border: 4px solid var(--schlaf); display: grid; place-items: center; overflow: hidden; }
+.figurbild .rund img { width: 82%; }
+
+.fuss { padding: 10vh max(22px, 4vw) 8vh; max-width: 1380px; margin: 0 auto; color: var(--leise); font-size: .9rem; display: grid; gap: .5rem; }
+
+/* Schmale Schirme: das Display steht oben klein und bleibt stehen */
+@media (max-width: 860px) {
+  .lauf { grid-template-columns: 1fr; }
+  .buehne { order: -1; top: 46px; height: auto; z-index: 10; padding: 10px 0 6px; background: linear-gradient(var(--panel) 75%, transparent); }
+  .geraet { width: 96px; box-shadow: 0 0 0 5px #0d0c0b, 0 0 0 6px #2b2622; }
+  .geraet .ring { stroke-width: 14; }
+  .geraet .mitte { display: none; }
+  .unterschrift { display: none; }
+  .kopf nav a:not(.immer) { display: none; }
+  .abschnitt { padding-top: 9vh; }
+  #start { min-height: auto; padding-top: 4vh; }
+  .figurbild { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .geraet .ring { animation: none !important; }
+}
+/* Der Mond steht nur im Schlaf (ZeichneMitte) */
+.geraet:not([data-z="schlaeft"]) .mondbild { display: none; }
