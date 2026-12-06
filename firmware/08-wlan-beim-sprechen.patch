@@ -1,0 +1,27 @@
+diff --git a/main/application.cc b/main/application.cc
+index 24103b9..1b7310a 100644
+--- a/main/application.cc
++++ b/main/application.cc
+@@ -649,6 +649,10 @@ void Application::InitializeProtocol() {
+             if (strcmp(state->valuestring, "start") == 0) {
+                 Schedule([this]() {
+                     aborted_ = false;
++                    // Tipp, Warnung und Clip sprechen ueber den schon
++                    // offenen Kanal, ohne Zuhoeren. Ohne das bliebe das WLAN beim
++                    // Sprechen im Stromsparen (Ping-Median 274 statt 4 ms, Haker).
++                    Board::GetInstance().SetPowerSaveLevel(PowerSaveLevel::PERFORMANCE);
+                     SetDeviceState(kDeviceStateSpeaking);
+                 });
+             } else if (strcmp(state->valuestring, "stop") == 0) {
+@@ -720,8 +724,10 @@ void Application::InitializeProtocol() {
+                     if (state == kDeviceStateListening || state == kDeviceStateSpeaking) {
+                         ESP_LOGI(TAG, "rundfunk: schlafen, Kanal bleibt offen");
+                         SetDeviceState(kDeviceStateIdle);
+-                        Board::GetInstance().SetPowerSaveLevel(PowerSaveLevel::LOW_POWER);
+                     }
++                    // Auch aus dem Leerlauf: nach `tts stop` kann das Geraet dort schon
++                    // stehen und liefe sonst bis zum naechsten Kanalwechsel ohne Stromsparen.
++                    Board::GetInstance().SetPowerSaveLevel(PowerSaveLevel::LOW_POWER);
+                 });
+             }
+             auto symbole = cJSON_GetObjectItem(root, "symbole");

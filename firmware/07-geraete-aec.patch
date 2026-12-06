@@ -1,0 +1,59 @@
+diff --git a/main/Kconfig.projbuild b/main/Kconfig.projbuild
+index 24d35cb..eb8d5a4 100644
+--- a/main/Kconfig.projbuild
++++ b/main/Kconfig.projbuild
+@@ -961,7 +961,7 @@ config USE_DEVICE_AEC
+         || BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_7B \
+         || BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_3_4C || BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_4C || BOARD_TYPE_ESP32_S3_LCD_EV_BOARD_2 || BOARD_TYPE_YUNLIAO_S3 \
+         || BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_7 || BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_8 || BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_10_1 \
+-        || BOARD_TYPE_ESP_VOCAT || BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_LCD_3_49 || BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_LCD_3_49_V2 || BOARD_TYPE_WAVESHARE_ESP32_S3_RLCD_4_2 || BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_LCD_1_85B || BOARD_TYPE_ZHENGCHEN_CAM || BOARD_TYPE_ZHENGCHEN_CAM_ML307 \
++        || BOARD_TYPE_ESP_VOCAT || BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_LCD_3_49 || BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_LCD_3_49_V2 || BOARD_TYPE_WAVESHARE_ESP32_S3_RLCD_4_2 || BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_LCD_1_85B || BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_LCD_1_85C || BOARD_TYPE_ZHENGCHEN_CAM || BOARD_TYPE_ZHENGCHEN_CAM_ML307 \
+         || BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_LCD_4_3C || BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_LCD_1_54 || BOARD_TYPE_WAVESHARE_ESP32_S3_LCD_0_85 || BOARD_TYPE_AI_VOX3 || BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_AMOLED_1_43C || BOARD_TYPE_ATK_DNESP32S3_BOX3)
+     help
+         To work properly, device-side AEC requires a clean output reference path from the speaker signal and physical acoustic isolation between the microphone and speaker.
+diff --git a/main/audio/engines/afe_audio_engine.cc b/main/audio/engines/afe_audio_engine.cc
+index e1374be..35c89c1 100644
+--- a/main/audio/engines/afe_audio_engine.cc
++++ b/main/audio/engines/afe_audio_engine.cc
+@@ -133,16 +133,25 @@ bool AfeAudioEngine::Initialize(AudioCodec* codec, int frame_duration_ms, srmode
+     // AFE_TYPE_VC nimmt nur das erste Mikrofon ("only support single
+     // microphone channel"). SR bringt die Quellentrennung (SE/BSS) mit.
+     const int mikrofone = std::count(input_format.begin(), input_format.end(), 'M');
+-    const afe_type_t afe_typ = mikrofone >= 2 ? AFE_TYPE_SR : AFE_TYPE_VC;
++    // 10.10.2026: Vollduplex braucht AFE_TYPE_FD. Im SR-Modus
++    // unterdrueckt die AEC nur linear, die NLP (VERYAGGR) wirkt dort nicht —
++    // Elektra hoerte sich am 09.10. selbst. xiaozhi upstream nutzt seit 7aa926669
++    // ebenfalls FD; FD bringt mit zwei Mikrofonen weiter die Quellentrennung.
++    const afe_type_t afe_typ = mikrofone >= 2 ? AFE_TYPE_FD : AFE_TYPE_VC;
+     afe_config_t* afe_config = afe_config_init(
+-        input_format.c_str(), models_, afe_typ, AFE_MODE_HIGH_PERF);
++        input_format.c_str(), models_, afe_typ,
++        AFE_MODE_HIGH_PERF);
+     if (afe_config == nullptr) {
+         ESP_LOGE(TAG, "Failed to create AFE configuration");
+         return false;
+     }
+ 
+     afe_config->aec_init = codec_->input_reference();
+-    afe_config->aec_mode = afe_typ == AFE_TYPE_SR ? AEC_MODE_SR_HIGH_PERF : AEC_MODE_VOIP_HIGH_PERF;
++    // 10.10.2026: Werte aus dem esphome-intercom-Profil fuer das
++    // 1.85C-BOX V2 (waveshare-s3-touch-lcd-1.85c-box-v2-full-afe.yaml, Z. 405-411).
++    afe_config->aec_mode = afe_typ == AFE_TYPE_FD ? AEC_MODE_FD_HIGH_PERF : AEC_MODE_VOIP_HIGH_PERF;
++    afe_config->aec_filter_length = 4;
++    // 18.10.2026: NLP auch im FD-Pfad VERYAGGR gegen Rest-Echo (Versuch 5).
+     afe_config->aec_nlp_level = AEC_NLP_LEVEL_VERYAGGR;
+     afe_config->ns_init = false;
+     afe_config->vad_init = kUseAfeForVoiceProcessing;
+diff --git a/main/boards/waveshare/esp32-s3-touch-lcd-1.85c/esp32-s3-touch-lcd-1.85c.cc b/main/boards/waveshare/esp32-s3-touch-lcd-1.85c/esp32-s3-touch-lcd-1.85c.cc
+index f099bec..c3f4126 100644
+--- a/main/boards/waveshare/esp32-s3-touch-lcd-1.85c/esp32-s3-touch-lcd-1.85c.cc
++++ b/main/boards/waveshare/esp32-s3-touch-lcd-1.85c/esp32-s3-touch-lcd-1.85c.cc
+@@ -547,7 +547,7 @@ public:
+     virtual AudioCodec* GetAudioCodec() override {
+         static BoxAudioCodec audio_codec(i2c_bus_, AUDIO_INPUT_SAMPLE_RATE, AUDIO_OUTPUT_SAMPLE_RATE,
+             AUDIO_I2S_GPIO_MCLK, AUDIO_I2S_GPIO_BCLK, AUDIO_I2S_GPIO_WS, AUDIO_I2S_GPIO_DOUT, AUDIO_I2S_GPIO_DIN, AUDIO_CODEC_PA_PIN, AUDIO_CODEC_ES8311_ADDR, AUDIO_CODEC_ES7210_ADDR, AUDIO_INPUT_REFERENCE,
+-            30.0f, -1, 0.0f, 2);  // rundfunk: beide Mikrofone; Gain 30 dB (37,5 uebersteuerte aus der Naehe, der Erkenner hat WAKE_GAIN; 13.09.2026)
++            24.0f, 2, 24.0f, 2);  // Referenz (MIC3, physischer Index 2) ebenfalls 24 dB wie esphome-intercom;  // rundfunk: beide Mikrofone; Gain 24 dB (10.10.2026: 30 dB uebersteuerte im Vollduplex; 37,5 schon am 13.09.)
+             return &audio_codec;
+     }
+     #endif

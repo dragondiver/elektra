@@ -1,0 +1,53 @@
+diff --git a/main/application.cc b/main/application.cc
+index 1b7310a..e9d74b3 100644
+--- a/main/application.cc
++++ b/main/application.cc
+@@ -1400,6 +1400,22 @@ void Application::SendeRundfunk(const std::string& json) {
+     });
+ }
+ 
++void Application::SymbolAngetippt(const std::string& art) {
++    Schedule([this, art]() {
++        if (!protocol_ || !protocol_->IsAudioChannelOpened()) {
++            ESP_LOGW(TAG, "rundfunk: kein Kanal, Tipp auf %s verworfen", art.c_str());
++            return;
++        }
++        // Bis die Meldung beginnt, vergehen 3 bis 4 s (Live verbinden).
++        // Dasselbe "Hi" wie nach dem Wake-Word sagt: Tipp ist angekommen. Nur aus
++        // dem Leerlauf, in ein laufendes Gespraech darf es nicht hineinreden.
++        if (GetDeviceState() == kDeviceStateIdle) {
++            audio_service_.PlaySound(Lang::Sounds::OGG_HI);
++        }
++        protocol_->SendRundfunk(std::string("{\"type\":\"rundfunk\",\"tipp\":\"") + art + "\"}");
++    });
++}
++
+ void Application::SendMcpMessage(const std::string& payload) {
+     // Always schedule to run in main task for thread safety
+     Schedule([this, payload]() {
+diff --git a/main/application.h b/main/application.h
+index 17fb2d7..47dbd2e 100644
+--- a/main/application.h
++++ b/main/application.h
+@@ -115,6 +115,8 @@ public:
+     void SendMcpMessage(const std::string& payload);
+     // rundfunk: eigene Nachricht an die Bridge, z. B. {"type":"rundfunk","tipp":"rueckruf"}
+     void SendeRundfunk(const std::string& json);
++    // rundfunk: Symbol angetippt, sofort ein "Hi", dann die Bridge fragen
++    void SymbolAngetippt(const std::string& art);
+     void RegisterMcpBroadcastCallback(std::function<void(const std::string&)> callback);
+     void SetAecMode(AecMode mode);
+     AecMode GetAecMode() const { return aec_mode_; }
+diff --git a/main/boards/waveshare/esp32-s3-touch-lcd-1.85c/esp32-s3-touch-lcd-1.85c.cc b/main/boards/waveshare/esp32-s3-touch-lcd-1.85c/esp32-s3-touch-lcd-1.85c.cc
+index c3f4126..df945ca 100644
+--- a/main/boards/waveshare/esp32-s3-touch-lcd-1.85c/esp32-s3-touch-lcd-1.85c.cc
++++ b/main/boards/waveshare/esp32-s3-touch-lcd-1.85c/esp32-s3-touch-lcd-1.85c.cc
+@@ -500,7 +500,7 @@ private:
+                 // #9: Tipp auf ein Symbol — die Bridge liest den Rueckruf oder die
+                 // Erinnerung vor. Kein Gespraech umschalten.
+                 ESP_LOGI(TAG, "Symbol angetippt: %s", art);
+-                app.SendeRundfunk(std::string("{\"type\":\"rundfunk\",\"tipp\":\"") + art + "\"}");
++                app.SymbolAngetippt(art);
+                 return;
+             }
+             ESP_LOGI(TAG, "Bildschirm angetippt — Gespraech umschalten");

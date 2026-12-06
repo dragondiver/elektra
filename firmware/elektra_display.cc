@@ -2,6 +2,7 @@
 #include "elektra_display.h"
 
 #include "assets/lang_config.h"
+#include "application.h"
 #include "board.h"
 
 #include <esp_log.h>
@@ -36,6 +37,14 @@ constexpr int MOND_DURCHMESSER = 92;
 constexpr int SYMBOL_OBEN = 46;       // Abstand der Symbolzeile vom oberen Rand (Entwurf)
 constexpr int SYMBOL_KACHEL = 34;
 constexpr int SYMBOL_ABSTAND = 14;
+constexpr int SYMBOL_TIPP_BIS_Y = 120;   // oberes Drittel von 360 px
+
+// Die Zahl steht in der Kachel neben dem Symbol, deshalb waechst die
+// Kachel mit. Als Abzeichen ueber dem Rand war sie angeschnitten und unlesbar.
+int KachelBreite(int anzahl) {
+    if (anzahl <= 1) return SYMBOL_KACHEL;
+    return SYMBOL_KACHEL + (anzahl > 9 ? 22 : 13);
+}
 
 void RingOpa(void* obj, int32_t v) { lv_obj_set_style_opa(static_cast<lv_obj_t*>(obj), v, 0); }
 void RingDrehung(void* obj, int32_t v) { lv_arc_set_rotation(static_cast<lv_obj_t*>(obj), v); }
@@ -112,10 +121,11 @@ void ElektraDisplay::SetupUI() {
     lv_obj_set_width(satz_label_, width_ - 2 * 54);
     lv_label_set_long_mode(satz_label_, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_align(satz_label_, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_style_text_font(satz_label_, &font_noto_sans_basic_20_4, 0);
+    lv_obj_set_style_text_font(satz_label_, &font_noto_sans_basic_16_4, 0);
     lv_obj_set_style_text_color(satz_label_, TEXT, 0);
     lv_label_set_text(satz_label_, "");
-    lv_obj_align(satz_label_, LV_ALIGN_CENTER, 0, 0);
+    // Unten: Text nur fuer Radio und Meldungen.
+    lv_obj_align(satz_label_, LV_ALIGN_BOTTOM_MID, 0, -46);
 
     fuss_label_ = lv_label_create(screen);
     lv_obj_set_style_text_font(fuss_label_, &font_noto_sans_basic_16_4, 0);
@@ -147,6 +157,7 @@ void ElektraDisplay::SetupUI() {
 void ElektraDisplay::SetzeZustand(Zustand zustand) {
     DisplayLockGuard lock(this);
     if (ring_ == nullptr) return;
+    vorher_ = zustand_;
     zustand_ = zustand;
     ZeichneRing();
     ZeichneMitte();
@@ -178,14 +189,11 @@ void ElektraDisplay::ZeichneRing() {
 
     switch (zustand_) {
         case Zustand::Schlaeft:
+            // im Schlaf kein Atmen. Der Ring ist ein Vollbild-Bogen,
+            // jede Deckkraftaenderung zeichnet den ganzen Schirm neu —
+            // Rechenzeit, die dem Wake-Word-Erkenner fehlt (Verdacht, 04.10.2026).
             lv_obj_set_style_arc_color(ring_, SCHLAF, LV_PART_MAIN);
-            lv_anim_set_exec_cb(&ring_anim_, RingOpa);
-            lv_anim_set_values(&ring_anim_, LV_OPA_COVER * 45 / 100, LV_OPA_COVER);
-            lv_anim_set_duration(&ring_anim_, 3000);
-            lv_anim_set_reverse_duration(&ring_anim_, 3000);
-            lv_anim_set_path_cb(&ring_anim_, lv_anim_path_ease_in_out);
-            lv_anim_start(&ring_anim_);
-            ring_anim_laeuft_ = true;
+            lv_obj_set_style_opa(ring_, LV_OPA_COVER * 70 / 100, 0);
             break;
         case Zustand::Verbindet:
             lv_obj_set_style_arc_color(ring_, BERNSTEIN, LV_PART_MAIN);
@@ -220,52 +228,18 @@ void ElektraDisplay::ZeichneRing() {
 }
 
 void ElektraDisplay::ZeichneMitte() {
-    const bool schlaeft = zustand_ == Zustand::Schlaeft;
-    if (mond_ != nullptr && !schlaeft) {
-        lv_obj_add_flag(mond_, LV_OBJ_FLAG_HIDDEN);
+    // Kein Zustandswort: der Ring erzaehlt den Zustand, im Schlaf steht der Mond.
+    lv_label_set_text(zustand_label_, "");
+    lv_label_set_text(fuss_label_, "");
+    if (zustand_ != Zustand::Meldung) lv_label_set_text(satz_label_, "");
+    if (mond_ != nullptr) {
+        if (zustand_ == Zustand::Schlaeft) {
+            lv_obj_remove_flag(mond_, LV_OBJ_FLAG_HIDDEN);
+            ZeichneMond();
+        } else {
+            lv_obj_add_flag(mond_, LV_OBJ_FLAG_HIDDEN);
+        }
     }
-    if (schlaeft) {
-        lv_label_set_text(zustand_label_, "");
-        lv_label_set_text(satz_label_, "");
-        lv_obj_set_style_text_color(fuss_label_, LEISE, 0);
-        lv_label_set_text(fuss_label_, "");
-        ZeichneMond();
-        return;
-    }
-    switch (zustand_) {
-        case Zustand::Verbindet:
-            lv_obj_set_style_text_color(zustand_label_, BERNSTEIN, 0);
-            lv_label_set_text(zustand_label_, "VERBINDET");
-            lv_label_set_text(fuss_label_, "");
-            break;
-        case Zustand::Hoert:
-            lv_obj_set_style_text_color(zustand_label_, BERNSTEIN, 0);
-            lv_label_set_text(zustand_label_, "HÖRT ZU");
-            lv_obj_set_style_text_font(satz_label_, &font_noto_sans_basic_30_4, 0);
-            lv_label_set_text(satz_label_, "Sprich einfach.");
-            lv_label_set_text(fuss_label_, "Elektra · oder tippen");
-            break;
-        case Zustand::Arbeitet:
-            lv_obj_set_style_text_color(zustand_label_, BERNSTEIN, 0);
-            lv_label_set_text(zustand_label_, "ARBEITET");
-            lv_obj_set_style_text_font(satz_label_, &font_noto_sans_basic_20_4, 0);
-            break;   // satz_label_ behaelt das zuletzt Gehoerte
-        case Zustand::Antwortet:
-            lv_obj_set_style_text_color(zustand_label_, GRUEN, 0);
-            lv_label_set_text(zustand_label_, "ANTWORTET");
-            lv_obj_set_style_text_font(satz_label_, &font_noto_sans_basic_20_4, 0);
-            lv_label_set_text(fuss_label_, "");
-            break;
-        case Zustand::Meldung:
-            lv_obj_set_style_text_color(zustand_label_, ORANGE, 0);
-            lv_label_set_text(zustand_label_, "MELDUNG");
-            lv_obj_set_style_text_font(satz_label_, &font_noto_sans_basic_20_4, 0);
-            lv_label_set_text(fuss_label_, "");
-            break;
-        case Zustand::Schlaeft:
-            break;
-    }
-    lv_obj_align(satz_label_, LV_ALIGN_CENTER, 0, 0);
 }
 
 void ElektraDisplay::ZeichneMond() {
@@ -331,7 +305,6 @@ void ElektraDisplay::ZeichneMond() {
         }
     }
     lv_obj_invalidate(mond_);
-    if (zustand_ == Zustand::Schlaeft) lv_obj_remove_flag(mond_, LV_OBJ_FLAG_HIDDEN);
     ESP_LOGI(TAG, "Mond: Alter %.1f d, %.0f %% beleuchtet, %s%s", alter, beleuchtet * 100,
              zunehmend ? "zunehmend" : "abnehmend", mond_demo_alter_ >= 0 ? " (Demo)" : "");
 }
@@ -391,7 +364,7 @@ void ElektraDisplay::SetStatus(const char* status) {
         SetzeZustand(Zustand::Meldung);
         DisplayLockGuard lock(this);
         lv_label_set_text(satz_label_, status);
-        lv_obj_align(satz_label_, LV_ALIGN_CENTER, 0, 0);
+        lv_obj_align(satz_label_, LV_ALIGN_BOTTOM_MID, 0, -46);
     }
 }
 
@@ -407,9 +380,9 @@ void ElektraDisplay::ShowNotification(const char* notification, int duration_ms)
     const bool aus_dem_schlaf = zustand_ == Zustand::Schlaeft;
     if (aus_dem_schlaf) SetzeZustand(Zustand::Meldung);
     DisplayLockGuard lock(this);
-    lv_obj_set_style_text_font(satz_label_, &font_noto_sans_basic_20_4, 0);
+    lv_obj_set_style_text_font(satz_label_, &font_noto_sans_basic_16_4, 0);
     lv_label_set_text(satz_label_, notification);
-    lv_obj_align(satz_label_, LV_ALIGN_CENTER, 0, 0);
+    lv_obj_align(satz_label_, LV_ALIGN_BOTTOM_MID, 0, -46);
     if (meldung_timer_) { lv_timer_delete(meldung_timer_); meldung_timer_ = nullptr; }
     if (aus_dem_schlaf && duration_ms > 0) {
         meldung_timer_ = lv_timer_create([](lv_timer_t* t) {
@@ -434,20 +407,19 @@ void ElektraDisplay::SetChatMessage(const char* role, const char* content) {
     DisplayLockGuard lock(this);
     if (satz_label_ == nullptr || zustand_ == Zustand::Schlaeft) return;
     if (strcmp(role, "system") == 0 && content[0] == '\0') return;   // Aufraeumen, nichts zeigen
-    if (strncmp(content, "Radio: ", 7) == 0) {
-        // die Bridge spielt einen Sender. Das Wort oben sagt es,
-        // der Sendername steht gross in der Mitte, der Ring bleibt gruen.
-        lv_obj_set_style_text_color(zustand_label_, GRUEN, 0);
-        lv_label_set_text(zustand_label_, "RADIO");
-        lv_obj_set_style_text_font(satz_label_, &font_noto_sans_basic_30_4, 0);
-        lv_label_set_text(satz_label_, content + 7);
-        lv_label_set_text(fuss_label_, "Tippen stoppt");
-        lv_obj_align(satz_label_, LV_ALIGN_CENTER, 0, 0);
+    if (strcmp(content, "Telefonat") == 0) {
+        // die Bridge hat das Geraet an telefon-ai verliehen.
+        lv_label_set_text(satz_label_, "");
         return;
     }
-    lv_obj_set_style_text_font(satz_label_, &font_noto_sans_basic_20_4, 0);
-    lv_label_set_text(satz_label_, content);
-    lv_obj_align(satz_label_, LV_ALIGN_CENTER, 0, 0);
+    if (strncmp(content, "Radio: ", 7) == 0) {
+        // die Bridge spielt einen Sender; der Name steht unten.
+        lv_obj_set_style_text_font(satz_label_, &font_noto_sans_basic_20_4, 0);
+        lv_label_set_text(satz_label_, content + 7);
+        lv_obj_align(satz_label_, LV_ALIGN_BOTTOM_MID, 0, -46);
+        return;
+    }
+    // Gehoertes und Gesagtes stehen nicht mehr auf dem Display.
 }
 
 void ElektraDisplay::ClearChatMessages() {
@@ -499,15 +471,27 @@ const char* ElektraDisplay::SymbolAn(int x, int y) const {
     // Auf 360 px trifft niemand eine 34-px-Kachel genau.
     lv_area_t z;
     lv_obj_get_coords(symbol_zeile_, &z);
-    if (y < z.y1 - 12 || y > z.y2 + 12) return nullptr;
     const int n = symbole_.size();
-    const int breite = n * SYMBOL_KACHEL + (n - 1) * SYMBOL_ABSTAND;
+    int breite = (n - 1) * SYMBOL_ABSTAND;
+    for (const auto& sym : symbole_) breite += KachelBreite(sym.anzahl);
     const int links = (z.x1 + z.x2) / 2 - breite / 2;
-    if (x < links - 12 || x > links + breite + 12) return nullptr;
-    int i = (x - links) / (SYMBOL_KACHEL + SYMBOL_ABSTAND);
-    if (i < 0) i = 0;
-    if (i >= n) i = n - 1;
-    return symbole_[i].art.c_str();
+    if (Application::GetInstance().GetDeviceState() == kDeviceStateIdle) {
+        // Im Leerlauf zaehlt das ganze obere Drittel. Ein knapper
+        // Fehltipp startete sonst ein Gespraech: "Hi", aber kein Vorlesen.
+        // Links und rechts der Zeile greift unten die aeusserste Kachel.
+        if (y >= SYMBOL_TIPP_BIS_Y) return nullptr;
+    } else {
+        // Im Gespraech bleibt der Rest des Bildschirms frei fuer den Tipp-Stopp.
+        if (y < z.y1 - 12 || y > z.y2 + 12) return nullptr;
+        if (x < links - 12 || x > links + breite + 12) return nullptr;
+    }
+    int rechts = links;
+    for (int i = 0; i < n - 1; i++) {
+        rechts += KachelBreite(symbole_[i].anzahl);
+        if (x < rechts + SYMBOL_ABSTAND / 2) return symbole_[i].art.c_str();
+        rechts += SYMBOL_ABSTAND;
+    }
+    return symbole_[n - 1].art.c_str();
 }
 
 void ElektraDisplay::SetzeSymbole(const std::vector<Symbol>& symbole) {
@@ -527,7 +511,7 @@ void ElektraDisplay::ZeichneSymbole() {
         // Drei Formen: frisch (Bernstein), alt (leise), ausgegraut (ueber 24 h).
         lv_color_t farbe = sym.alter_min < 60 ? BERNSTEIN : sym.alter_min < 24 * 60 ? LEISE : DUNKEL;
         auto* kachel = lv_obj_create(symbol_zeile_);
-        lv_obj_set_size(kachel, SYMBOL_KACHEL, SYMBOL_KACHEL);
+        lv_obj_set_size(kachel, KachelBreite(sym.anzahl), SYMBOL_KACHEL);
         lv_obj_set_style_radius(kachel, 9, 0);
         lv_obj_set_style_bg_color(kachel, lv_color_hex(0x201B16), 0);
         lv_obj_set_style_border_width(kachel, 1, 0);
@@ -541,18 +525,15 @@ void ElektraDisplay::ZeichneSymbole() {
         lv_obj_set_style_text_color(glyph, farbe, 0);
         lv_label_set_text(glyph, sym.art == "erinnerung" ? MATERIAL_SYMBOLS_NOTIFICATIONS
                                                           : MATERIAL_SYMBOLS_MAIL);
-        lv_obj_center(glyph);
-
         if (sym.anzahl > 1) {
+            lv_obj_align(glyph, LV_ALIGN_LEFT_MID, (SYMBOL_KACHEL - 20) / 2, 0);
             auto* zahl = lv_label_create(kachel);
             lv_obj_set_style_text_font(zahl, &font_noto_sans_basic_16_4, 0);
-            lv_obj_set_style_text_color(zahl, PANEL, 0);
-            lv_obj_set_style_bg_color(zahl, BERNSTEIN, 0);
-            lv_obj_set_style_bg_opa(zahl, LV_OPA_COVER, 0);
-            lv_obj_set_style_radius(zahl, 8, 0);
-            lv_obj_set_style_pad_hor(zahl, 4, 0);
+            lv_obj_set_style_text_color(zahl, farbe, 0);
             lv_label_set_text_fmt(zahl, "%d", sym.anzahl);
-            lv_obj_align(zahl, LV_ALIGN_TOP_RIGHT, 8, -8);
+            lv_obj_align(zahl, LV_ALIGN_RIGHT_MID, -7, 0);
+        } else {
+            lv_obj_center(glyph);
         }
     }
     lv_obj_remove_flag(symbol_zeile_, LV_OBJ_FLAG_HIDDEN);

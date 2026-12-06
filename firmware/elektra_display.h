@@ -1,11 +1,8 @@
 // elektra_display.h — rundfunk: der Bildschirm des Wohnzimmergeraets.
 //
-// Entwurf: https://claude.ai/code/artifact/14f2daee-7ce8-425f-8f2f-381b8c1bbce9
-// Spec:    docs/superpowers/specs/2026-09-12-elektra-display-design.md (rundfunk)
 //
 // Ein Ring traegt den Zustand (Farbe und Bewegung reichen ueber die
-// Zimmerbreite), im Schlaf steht der Mond in der Mitte, im Gespraech der
-// Text. Erbt von SpiLcdDisplay, damit LVGL-Init, Panel und Lock bleiben —
+// Zimmerbreite); in der Mitte steht im Schlaf der Mond. Erbt von SpiLcdDisplay, damit LVGL-Init, Panel und Lock bleiben —
 // nur die Oberflaeche ist eine andere.
 #ifndef ELEKTRA_DISPLAY_H
 #define ELEKTRA_DISPLAY_H
@@ -19,7 +16,7 @@ class ElektraDisplay : public SpiLcdDisplay {
 public:
     enum class Zustand { Schlaeft, Verbindet, Hoert, Arbeitet, Antwortet, Meldung };
 
-    // Haken fuer die Symbole — heute zeichnet SetzeSymbole nichts.
+    // Kuvert und Glocke in der Symbolzeile.
     struct Symbol {
         std::string art;      // "rueckruf" | "erinnerung"
         int anzahl = 0;
@@ -52,11 +49,12 @@ public:
 
 private:
     void ZeichneRing();          // Farbe/Animation nach zustand_
-    void ZeichneMitte();         // Mond oder Text nach zustand_
+    void ZeichneMitte();         // Mond im Schlaf, nach zustand_
     void ZeichneMond();          // Phase aus dem Datum
     void ZeichneAkku();          // Tankanzeige unter 30 %
 
     Zustand zustand_ = Zustand::Schlaeft;
+    Zustand vorher_ = Zustand::Schlaeft;   // fuer das Erwachen (Schlaf -> Hoeren)
     lv_obj_t* ring_ = nullptr;           // lv_arc, voller Kreis
     lv_obj_t* akku_ring_ = nullptr;      // lv_arc, Tankanzeige
     lv_obj_t* mond_ = nullptr;           // lv_canvas, pixelweise gezeichnet

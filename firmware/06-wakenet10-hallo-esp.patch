@@ -1,0 +1,36 @@
+diff --git a/main/idf_component.yml b/main/idf_component.yml
+index e7f9d6f..45b934c 100644
+--- a/main/idf_component.yml
++++ b/main/idf_component.yml
+@@ -33,7 +33,9 @@ dependencies:
+   78/xiaozhi-fonts: ~2.0.0
+   espressif/led_strip: ~3.0.2
+   espressif/esp_codec_dev: ~1.5.6
+-  espressif/esp-sr: ~2.4.7
++  espressif/esp-sr:
++    git: https://github.com/espressif/esp-sr.git
++    version: master
+   espressif/button: ~4.2.0
+   espressif/knob: ^1.0.0
+   esphome/esp-hub75:
+diff --git a/scripts/build_default_assets.py b/scripts/build_default_assets.py
+index 6d4cacb..17a4212 100755
+--- a/scripts/build_default_assets.py
++++ b/scripts/build_default_assets.py
+@@ -174,6 +174,16 @@ def process_sr_models(wakenet_model_dirs, multinet_model_dirs, build_dir, assets
+             wakenet_name = os.path.basename(wakenet_model_dir)
+             wakenet_dst = os.path.join(sr_models_build_dir, wakenet_name)
+             if copy_directory(wakenet_model_dir, wakenet_dst):
++                # rundfunk (04.10.2026): WakeNet10-Modelle liegen als *_p1 (esp32s3) und
++                # *_p2 (P4/S31); die Laufzeit sucht "wn10_data" und "_MODEL_INFO_"
++                # (esp-sr movemodel.py, copy_wn10_model).
++                if os.path.exists(os.path.join(wakenet_dst, "wn10_data_p1")):
++                    os.replace(os.path.join(wakenet_dst, "wn10_data_p1"), os.path.join(wakenet_dst, "wn10_data"))
++                    if os.path.exists(os.path.join(wakenet_dst, "_MODEL_INFO_p1")):
++                        os.replace(os.path.join(wakenet_dst, "_MODEL_INFO_p1"), os.path.join(wakenet_dst, "_MODEL_INFO_"))
++                    for f in os.listdir(wakenet_dst):
++                        if f.endswith("_p1") or f.endswith("_p2"):
++                            os.remove(os.path.join(wakenet_dst, f))
+                 models_processed += 1
+                 print(f"Added wakenet model: {wakenet_name}")
+     
