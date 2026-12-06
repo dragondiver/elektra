@@ -83,7 +83,7 @@ FD low_cost → keine Schleife, aber Geisteräußerungen; + 24 dB → Fehlhörer
 Fehlschaltungen; ESPHome-Profil bei 80 % Lautstärke schlecht, bei 50 % fast sauber.
 Die Referenz wird vor dem Verstärker abgegriffen, Verzerrungen von Verstärker und
 Lautsprecher sieht die AEC also nicht — deshalb begrenzt die Bridge die Lautstärke
-(Standard 50 %, höchstens 70 %). Rückweg: Patch 07 weglassen.
+(Start und Obergrenze 60 %, seit dem Test vom 10.10.2026). Rückweg: Patch 07 weglassen.
 
 18.10.2026: AGC aus verschlechterte das Rest-Echo (RMS-99 % 979 statt 673)
 und ist verworfen. NLP `VERYAGGR` im FD-Pfad (Versuch 5): Rest-Echo RMS-99 % 512,

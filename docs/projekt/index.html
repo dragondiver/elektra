@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="de" data-titel-de="Elektra · Projektseite" data-titel-en="Elektra · Project page">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elektra · Projektseite</title>
+<meta name="description" content="Elektra: Freisprech-Gerät für das KI-Telefon und Sprachassistent fürs Wohnzimmer, auf einem runden ESP32-S3-Display. Firmware, Display, Wake-Word und Aufbau.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&family=Spline+Sans+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="stil.css">
+<script src="sprache.js"></script>
+<script src="seite.js" defer></script>
+</head>
+<body>
+
+<header class="kopf">
+  <a class="marke" href="#start">Elektra</a>
+  <nav aria-label="Abschnitte" data-aria-de="Abschnitte" data-aria-en="Sections">
+    <a href="#gespraech"><i lang="de">Gespräch</i><i lang="en">Conversation</i></a>
+    <a href="#telefon"><i lang="de">Freisprechen</i><i lang="en">Speakerphone</i></a>
+    <a href="#ring">Ring</a>
+    <a href="#animation"><i lang="de">Animation</i><i lang="en">Animation</i></a>
+    <a href="#dahinter"><i lang="de">Aufbau</i><i lang="en">Setup</i></a>
+    <a href="#wecken"><i lang="de">Wake-Word</i><i lang="en">Wake word</i></a>
+    <a href="#hoeren"><i lang="de">Mikrofone</i><i lang="en">Microphones</i></a>
+    <a href="#bauen"><i lang="de">Bauen</i><i lang="en">Build</i></a>
+    <a class="immer" href="https://github.com/dragondiver/elektra">GitHub</a>
+    <button class="sprachwahl" type="button"><i lang="de">EN</i><i lang="en">DE</i></button>
+  </nav>
+</header>
+
+<div class="lauf">
+<main class="text">
+
+<section class="abschnitt" id="start" data-zustand="schlaeft">
+  <p class="etikett"><span lang="de">Bauprojekt · Stand 5. Dezember 2026</span><span lang="en">Build log · as of 5 December 2026</span></p>
+  <h1>Elektra</h1>
+  <p class="unterzeile"><span lang="de">Ein Freisprech-Gerät für das KI-Telefon, und daraus wurde ein kleiner Sprachassistent für unser Wohnzimmer. Elektra hat ein rundes Display, zwei Mikrofone und einen Lautsprecher. Die Bridge dazu läuft auf einem Raspberry Pi.</span><span lang="en">A speakerphone for the AI telephone that became a small voice assistant for our living room. Elektra has a round display, two microphones and a speaker. Its bridge runs on a Raspberry Pi.</span></p>
+  <p><span lang="de">Die Hardware ist ein Waveshare ESP32-S3-Touch-LCD-1.85C aus dem Handel. Die Firmware ist xiaozhi-esp32 mit neun eigenen Patches. Die Logik läuft in der Bridge auf dem Pi. Das Gerät nimmt auf, spielt ab, zeichnet den Ring und wartet auf das Wake-Word. So bleiben die Patches klein, und ich teste die Logik am Laptop.</span><span lang="en">The hardware is a standard Waveshare ESP32-S3-Touch-LCD-1.85C. The firmware is xiaozhi-esp32 with nine patches of my own. The logic runs in the bridge on the Pi. The device records, plays audio, draws the ring and waits for the wake word. As a result, the patches stay small, and I test the logic on a laptop.</span></p>
+  <p class="daten"><span><b>1,85″</b> · 360 × 360</span><span><b>ESP32-S3</b></span><span><b>2</b> <i lang="de">Mikrofone</i><i lang="en">microphones</i></span><span><b>9</b> Patches</span></p>
+  <figure>
+    <img src="bilder/schreibtisch.jpg" width="1400" height="574" loading="lazy" data-alt-de="Das runde Gerät am USB-Kabel auf einem Laptop, auf dem Bildschirm ein kleines gelbes Gesicht" data-alt-en="The round device on a laptop, connected by USB, a small yellow face on its screen" alt="Das runde Gerät am USB-Kabel auf einem Laptop, auf dem Bildschirm ein kleines gelbes Gesicht">
+    <figcaption><span lang="de">5. September 2026: noch mit dem fertigen Release-Image und seinem Gesicht.</span><span lang="en">5 September 2026: still on the stock release image with its face.</span></figcaption>
+  </figure>
+</section>
+
+<section class="abschnitt" id="gespraech" data-zustand="hoert">
+  <p class="etikett"><span lang="de">Ein Gespräch</span><span lang="en">A conversation</span></p>
+  <h2><span lang="de">„Hallo ESP“, dann einfach reden.</span><span lang="en">“Hallo ESP”, then just talk.</span></h2>
+  <p><span lang="de">Ein Gespräch beginnt mit dem Wake-Word oder mit einem Tipp irgendwo auf den Touchscreen. Das Gerät sagt sofort „Hi“. Das Hi ist eine Aufnahme in Elektras Stimme, 0,36 Sekunden lang, und liegt im Flash. Die Verbindung zum Sprachmodell braucht ein bis zwei Sekunden. In dieser Zeit zeigt das Hi, dass Elektra zuhört.</span><span lang="en">A conversation starts with the wake word or with a tap anywhere on the touchscreen. The device says “Hi” immediately. The Hi is a recording in the voice of Elektra, 0.36 seconds long, in flash. The connection to the speech model takes one to two seconds. During that time, the Hi shows that Elektra listens.</span></p>
+  <svg class="diagramm" viewBox="0 0 620 150" role="img" data-aria-de="Weg eines Gesprächs: Gerät, Bridge auf dem Pi, Sprachmodell und zurück" data-aria-en="Path of a conversation: device, bridge on the Pi, speech model and back" aria-label="Weg eines Gesprächs">
+    <rect class="kasten" x="0" y="40" width="150" height="70" rx="35"/>
+    <text x="75" y="72" text-anchor="middle">Elektra</text>
+    <text class="klein" x="75" y="90" text-anchor="middle">ESP32-S3</text>
+    <rect class="kasten" x="235" y="40" width="150" height="70" rx="6"/>
+    <text x="310" y="72" text-anchor="middle">Bridge</text>
+    <text class="klein" x="310" y="90" text-anchor="middle">Raspberry Pi</text>
+    <rect class="kasten" x="470" y="40" width="150" height="70" rx="6"/>
+    <text x="545" y="72" text-anchor="middle">OpenAI</text>
+    <text class="klein" x="545" y="90" text-anchor="middle"><tspan lang="de">Sprachmodell</tspan><tspan lang="en">speech model</tspan></text>
+    <path class="weg" d="M150 66 H235 M385 66 H470"/>
+    <path class="linie" d="M235 86 H150 M470 86 H385"/>
+    <text class="klein" x="192" y="30" text-anchor="middle">WebSocket</text>
+    <text class="klein" x="192" y="132" text-anchor="middle">Opus 16 kHz</text>
+    <text class="klein" x="427" y="30" text-anchor="middle"><tspan lang="de">Sprache</tspan><tspan lang="en">speech</tspan></text>
+    <text class="klein" x="427" y="132" text-anchor="middle">Tools</text>
+  </svg>
+  <p><span lang="de">Seit Oktober hört Elektra auch zu, während sie spricht. Ich kann sie also unterbrechen. Dafür läuft die Echo-Cancellation auf dem Gerät (Abschnitt Mikrofone).</span><span lang="en">Since October, Elektra also listens while it speaks. Thus I can interrupt it. For this, echo cancellation runs on the device (refer to the section Microphones).</span></p>
+</section>
+
+<section class="abschnitt" id="telefon" data-zustand="antwortet">
+  <p class="etikett"><span lang="de">Freisprechen</span><span lang="en">Speakerphone</span></p>
+  <h2><span lang="de">„Mach mal laut.“</span><span lang="en">“Mach mal laut.”</span></h2>
+  <p><span lang="de">Elektra fing mit dem <a href="https://dragondiver.github.io/ki-telefon/projekt/">KI-Telefon</a> an. Das ist ein altes Telefon mit Wählscheibe, und am anderen Ende spricht ein Realtime-Modell von OpenAI. Ich wollte ein Telefonat vom Hörer auf einen Lautsprecher im Zimmer legen. Ende August stand der Plan dafür im Repo.</span><span lang="en">Elektra started with the <a href="https://dragondiver.github.io/ki-telefon/projekt/">AI telephone</a>. That is an old telephone with a rotary dial, and a realtime model from OpenAI speaks at the other end. I wanted to move a call from the handset to a speaker in the room. At the end of August, the plan for it was in the repository.</span></p>
+  <p><span lang="de">Während eines Telefonats sage ich „mach mal laut“. Dann ruft das Modell das Tool <code>freisprechen</code> auf. Wähle ich die 1, schaltet das KI-Telefon ohne das Modell um. Die Session bei OpenAI bleibt beim KI-Telefon, nur der Audio-Weg wechselt.</span><span lang="en">During a call, I say “mach mal laut” (“put it on speaker”). Then the model calls the tool <code>freisprechen</code>. If I dial 1, the AI telephone changes the audio path without the model. The OpenAI session stays with the AI telephone. Only the audio path changes.</span></p>
+  <p><span lang="de">Während des Telefonats bekommt die Bridge vom KI-Telefon PCM mit 24 kHz, wandelt es in Opus mit 16 kHz und schickt es an Elektra. Das Mikrofon-Signal von Elektra schickt sie zurück an das KI-Telefon. Führt Elektra zu der Zeit ein Gespräch, meldet die Bridge „besetzt“, und das Modell sagt das der Person am Hörer. Gebaut habe ich das am 19. September.</span><span lang="en">During the call, the bridge gets PCM at 24 kHz from the AI telephone, changes it to Opus at 16 kHz and sends it to Elektra. It sends the microphone signal from Elektra back to the AI telephone. If Elektra is in a conversation at that time, the bridge replies “busy”, and the model tells this to the person at the handset. I built this function on 19 September.</span></p>
+</section>
+
+<section class="abschnitt" id="ring" data-zustand="antwortet">
+  <p class="etikett"><span lang="de">Das Display</span><span lang="en">The display</span></p>
+  <h2><span lang="de">Der Ring zeigt den Zustand.</span><span lang="en">The ring shows the state.</span></h2>
+  <p><span lang="de">Eine Statuszeile ist aus drei Metern nicht lesbar. Eine Farbe am Rand und eine Bewegung sind im ganzen Zimmer zu sehen. Deshalb zeigt ein Ring, 5 Pixel breit und 8 Pixel vom Rand, was das Gerät gerade tut. Die Farben sind die Werte aus dem Code.</span><span lang="en">A status line is not legible from three metres. A colour at the edge and a movement are visible in all of the room. A ring, 5 pixels wide and 8 pixels from the edge, shows what the device does at that time. The colours are the values from the code.</span></p>
+  <div class="wahl" role="group" data-aria-de="Zustand im Display zeigen" data-aria-en="Show state on the display" aria-label="Zustand im Display zeigen">
+    <button type="button" data-z="schlaeft" style="--f:#8a7a66"><i lang="de">Schläft</i><i lang="en">Sleeps</i></button>
+    <button type="button" data-z="verbindet" style="--f:#e8a33d"><i lang="de">Verbindet</i><i lang="en">Connects</i></button>
+    <button type="button" data-z="hoert" style="--f:#e8a33d"><i lang="de">Hört zu</i><i lang="en">Listens</i></button>
+    <button type="button" data-z="arbeitet" style="--f:#e8a33d"><i lang="de">Arbeitet</i><i lang="en">Works</i></button>
+    <button type="button" data-z="antwortet" style="--f:#86b36b"><i lang="de">Antwortet</i><i lang="en">Answers</i></button>
+    <button type="button" data-z="meldung" style="--f:#e0763c"><i lang="de">Meldung</i><i lang="en">Message</i></button>
+  </div>
+  <table>
+    <thead><tr><th><span lang="de">Zustand</span><span lang="en">State</span></th><th><span lang="de">Ring</span><span lang="en">Ring</span></th></tr></thead>
+    <tbody>
+      <tr><td><span class="punkt" style="background:#8a7a66"></span><span lang="de">Schläft</span><span lang="en">Sleeps</span></td><td><span lang="de">gedimmt, ohne Bewegung, in der Mitte der Mond</span><span lang="en">dimmed, no movement, the moon in the middle</span></td></tr>
+      <tr><td><span class="punkt" style="background:#e8a33d"></span><span lang="de">Verbindet</span><span lang="en">Connects</span></td><td><span lang="de">Bernstein, ohne Bewegung</span><span lang="en">amber, no movement</span></td></tr>
+      <tr><td><span class="punkt" style="background:#e8a33d"></span><span lang="de">Hört zu</span><span lang="en">Listens</span></td><td><span lang="de">ändert die Opacity alle 0,95 s zwischen 100 % und 38 %</span><span lang="en">changes the opacity every 0.95 s between 100 % and 38 %</span></td></tr>
+      <tr><td><span class="punkt" style="background:#e8a33d"></span><span lang="de">Arbeitet</span><span lang="en">Works</span></td><td><span lang="de">ein Arc von 60°, der sich in 1,15 s einmal dreht</span><span lang="en">a 60° arc that turns one time in 1.15 s</span></td></tr>
+      <tr><td><span class="punkt" style="background:#86b36b"></span><span lang="de">Antwortet</span><span lang="en">Answers</span></td><td><span lang="de">grün</span><span lang="en">green</span></td></tr>
+      <tr><td><span class="punkt" style="background:#e0763c"></span><span lang="de">Meldung</span><span lang="en">Message</span></td><td><span lang="de">orange</span><span lang="en">orange</span></td></tr>
+    </tbody>
+  </table>
+  <p><span lang="de">Sinkt der Ladestand im Schlaf unter 30 %, ersetzt ein Akku-Ring den Ring für den Zustand. Bei 30 % und mehr zeigt das Display keinen Akku. Oben stehen ein Kuvert für Rückrufe und eine Glocke für Erinnerungen. Ist ein Rückruf oder eine Erinnerung jünger als eine Stunde, ist das Icon bernsteinfarben, danach blasser und nach einem Tag grau. Tippe ich auf das Icon, liest Elektra den Rückruf oder die Erinnerung vor.</span><span lang="en">If the battery charge is less than 30 % while the device sleeps, a battery ring replaces the ring for the state. At 30 % or more, the display shows no battery. At the top, an envelope shows call-backs and a bell shows reminders. If a call-back or a reminder is less than one hour old, the icon is amber, then paler, and grey after one day. When I tap the icon, Elektra reads the call-back or the reminder aloud.</span></p>
+  <figure>
+    <img src="bilder/mond.jpg" width="1400" height="837" loading="lazy" data-alt-de="Das runde Display mit einem hellen Ring am Rand und dem Vollmond in der Mitte" data-alt-en="The round display with a light ring at the edge and the full moon in the middle" alt="Das runde Display mit einem hellen Ring am Rand und dem Vollmond in der Mitte">
+    <figcaption><span lang="de">12. September 2026: der erste eigene Bildschirm. Ring für den Zustand, Mond für den Schlaf.</span><span lang="en">12 September 2026: the first screen of my own. Ring for the state, moon for sleep.</span></figcaption>
+  </figure>
+</section>
+
+<section class="abschnitt" id="animation" data-zustand="hoert" data-figur="1">
+  <p class="etikett"><span lang="de">Animation</span><span lang="en">Animation</span></p>
+  <h2><span lang="de">Bewegung kostet CPU-Zeit, und die braucht WakeNet für das Wake-Word.</span><span lang="en">Motion uses CPU time, and WakeNet needs it for the wake word.</span></h2>
+  <p><span lang="de">Der ESP32-S3 hat keine GPU. Auf 360 × 360 Pixeln läuft eine Animation nur flüssig, wenn LVGL wenig Fläche neu zeichnet. Ein Arc (<code>lv_arc</code>), dessen Winkel oder Opacity eine <code>lv_anim</code> ändert, ist so ein Fall. Aus diesem Arc sind das Pulsieren und die Drehung gebaut:</span><span lang="en">The ESP32-S3 has no GPU. On 360 × 360 pixels, an animation is smooth only if LVGL draws a small area again. An arc (<code>lv_arc</code>) with an angle or opacity that an <code>lv_anim</code> changes is an example. The pulse and the rotation use this arc:</span></p>
+<pre class="code">case Zustand::Arbeitet:
+    lv_arc_set_bg_angles(ring_, 0, 60);      // ein Bogen, der kreist
+    lv_anim_set_exec_cb(&amp;ring_anim_, RingDrehung);
+    lv_anim_set_values(&amp;ring_anim_, 0, 360);
+    lv_anim_set_duration(&amp;ring_anim_, 1150);</pre>
+  <p><span lang="de">Auch das kostet CPU-Zeit: Bis Anfang Oktober änderte der Ring im Schlaf langsam seine Opacity. Bei jeder Änderung der Opacity zeichnet LVGL aber den ganzen Arc neu und damit fast das ganze Display. Das passiert genau dann, wenn das Gerät auf das Wake-Word wartet. Ich vermutete, dass WakeNet diese CPU-Zeit fehlt. Seit dem 4. Oktober hat der Ring im Schlaf deshalb keine Animation.</span><span lang="en">This animation also uses CPU time: until the start of October, the ring slowly changed its opacity during sleep. But at each opacity change, LVGL draws the full arc again, and with it almost the full display. This occurs when the device waits for the wake word. I thought that WakeNet then did not get sufficient CPU time. As a result, the ring has no animation during sleep since 4 October.</span></p>
+  <h3><span lang="de">Der Mond</span><span lang="en">The moon</span></h3>
+  <p><span lang="de">Der Mond ist ein Canvas mit 92 × 92 Pixeln. Die Firmware berechnet jeden Pixel einzeln. Die Phase kommt aus dem Datum, gezählt ab dem Neumond vom 6. Januar 2000. Die Grenze zwischen Licht und Schatten ist eine Ellipse, bei Halbmond eine Gerade. Der erste Versuch mit zwei verschobenen Kreisen zeigte bei Halbmond eine Stufe.</span><span lang="en">The moon is a canvas of 92 × 92 pixels. The firmware calculates each pixel. The phase comes from the date, counted from the new moon of 6 January 2000. The border between light and shadow is an ellipse, and at half moon a straight line. The first version with two shifted circles showed a step at half moon.</span></p>
+  <p><span lang="de">Jeder Pixel hat 4 × 4 Supersampling, und die Firmware rechnet in <code>float</code>. Mit <code>double</code> brauchte die Firmware für einen Mond 600 ms, weil der Chip <code>double</code> in Software rechnet. In dieser Zeit lief der Ring ruckelig. Der Mond im Display rechts zeigt die Phase von heute, mit derselben Formel.</span><span lang="en">Each pixel has 4 × 4 supersampling, and the firmware calculates in <code>float</code>. With <code>double</code>, the firmware needed 600 ms for one moon, because the chip calculates <code>double</code> in software. During that time, the ring did not move smoothly. The moon in the display on the right shows the phase of today, with the same formula.</span></p>
+  <h3><span lang="de">Die Figur</span><span lang="en">The figure</span></h3>
+  <div class="figurbild">
+    <div class="rund"><img src="bilder/figur-hoert.png" width="480" height="480" loading="lazy" data-alt-de="Eine Strichfigur hält die Hand ans Ohr" data-alt-en="A line figure holds a hand to its ear" alt="Eine Strichfigur hält die Hand ans Ohr"></div>
+    <p><span lang="de">Auf unserem Gerät steht seit September eine Strichfigur in der Mitte, ein Zitat aus Osvaldo Cavandolis „La Linea“. Sie hält die Hand ans Ohr, wenn Elektra zuhört, und zieht an einem Seil, wenn Elektra arbeitet. Im ersten Entwurf zeichnete LVGL die Figur als Polyline, mit 15 fps. Danach erkannte das Gerät das Wake-Word spät und aus 2 m gar nicht mehr.</span><span lang="en">Since September, our device shows a line figure in the middle, a quotation from Osvaldo Cavandoli’s “La Linea”. The figure holds a hand to its ear when Elektra listens, and pulls a rope when Elektra works. In the first draft, LVGL drew the figure as a polyline at 15 fps. After that change, the device recognised the wake word late, and from 2 m not at all.</span></p>
+  </div>
+  <p><span lang="de">Jetzt spielt das Gerät vorberechnete Frames ab: 240 × 240 Pixel, 2 Bit pro Pixel, 14 400 Byte pro Frame, 12 fps. Die Frames kommen direkt aus dem Flash, und das Gerät zeichnet nur den Bereich neu, der sich ändert. Für jeden Frame kopiert das Gerät damit nur Daten aus dem Flash. Die Figur und ihr Code sind nicht im Repo.</span><span lang="en">Now the device plays precomputed frames: 240 × 240 pixels, 2 bits per pixel, 14,400 bytes per frame, 12 fps. The frames come directly from flash, and the device draws only the area that changes. Thus, for each frame, the device only copies data from flash. The figure and its code are not in the repository.</span></p>
+</section>
+
+<section class="abschnitt" id="dahinter" data-zustand="meldung" data-symbole="1">
+  <p class="etikett"><span lang="de">Aufbau</span><span lang="en">Setup</span></p>
+  <h2><span lang="de">Ein Gerät für die ganze Wohnung.</span><span lang="en">One device for the whole home.</span></h2>
+  <p><span lang="de">Elektra ist per WebSocket mit einer Bridge in Python auf dem Raspberry Pi verbunden. Die Bridge hält die Verbindung zum Sprachmodell und gibt ihm Tools: Licht und Rollläden schalten, das Thermostat stellen, Musik auf der Anlage starten, das Wetter lesen. Jeden Schaltbefehl schickt die Bridge an Home Assistant im lokalen Netz.</span><span lang="en">Elektra connects to a Python bridge on the Raspberry Pi through a WebSocket. The bridge keeps the connection to the speech model and gives it tools: switch lights and blinds, set the thermostat, start music on the stereo, read the weather. The bridge sends each switch command to Home Assistant on the local network.</span></p>
+  <svg class="diagramm" viewBox="0 0 620 260" role="img" data-aria-de="Aufbau: Elektra, Bridge, Home Assistant, Heim-Agent, KI-Telefon und Küchen-Display" data-aria-en="Setup: Elektra, bridge, Home Assistant, home agent, AI telephone and kitchen display" aria-label="Aufbau">
+    <rect class="kasten" x="0" y="95" width="130" height="64" rx="32"/>
+    <text x="65" y="132" text-anchor="middle">Elektra</text>
+    <rect class="kasten" x="235" y="95" width="150" height="64" rx="6"/>
+    <text x="310" y="124" text-anchor="middle">Bridge</text>
+    <text class="klein" x="310" y="142" text-anchor="middle">Python, asyncio</text>
+    <rect class="kasten" x="470" y="10" width="150" height="54" rx="6"/>
+    <text x="545" y="42" text-anchor="middle">Home Assistant</text>
+    <rect class="kasten" x="470" y="100" width="150" height="54" rx="6"/>
+    <text x="545" y="124" text-anchor="middle">Heim-Agent</text>
+    <text class="klein" x="545" y="141" text-anchor="middle"><tspan lang="de">Aufgaben</tspan><tspan lang="en">tasks</tspan></text>
+    <rect class="kasten" x="470" y="190" width="150" height="54" rx="6"/>
+    <text x="545" y="222" text-anchor="middle"><tspan lang="de">KI-Telefon</tspan><tspan lang="en">AI telephone</tspan></text>
+    <rect class="kasten" x="235" y="205" width="150" height="50" rx="6"/>
+    <text x="310" y="235" text-anchor="middle"><tspan lang="de">Küchen-Display</tspan><tspan lang="en">Kitchen display</tspan></text>
+    <path class="weg" d="M130 127 H235"/>
+    <path class="linie" d="M385 112 C430 112 430 37 470 37 M385 127 H470 M470 217 C430 217 430 142 385 142 M310 205 V159"/>
+    <text class="klein" x="310" y="84" text-anchor="middle">Raspberry Pi</text>
+  </svg>
+  <p><span lang="de">Der Heim-Agent nimmt längere Aufgaben an („schau das nach und sag mir später Bescheid“) und schickt das Ergebnis als Rückruf an die Bridge. Für einen Rückruf zeigt das Display ein Kuvert, für eine Erinnerung eine Glocke. Eine Unwetterwarnung spricht Elektra sofort, aber nur zwischen 7 und 22 Uhr und nur, wenn gerade kein Gespräch läuft.</span><span lang="en">The home agent accepts longer tasks (“look this up and tell me later”) and sends the result as a call-back to the bridge. For a call-back, the display shows an envelope. For a reminder, it shows a bell. Elektra speaks a severe-weather warning immediately, but only between 7:00 and 22:00, and only when no conversation is active.</span></p>
+  <figure class="dialog">
+    <ol>
+      <li data-z="hoert"><b><i lang="de">Ich</i><i lang="en">Me</i></b><span lang="de">„Hallo ESP.“</span><span lang="en">“Hallo ESP.”</span></li>
+      <li data-z="hoert"><b>Elektra</b><span lang="de">„Hi.“</span><span lang="en">“Hi.”</span></li>
+      <li data-z="hoert"><b><i lang="de">Ich</i><i lang="en">Me</i></b><span lang="de">„Finde heraus, welche Ersatzbürste in unseren Saugroboter passt. Sag mir später Bescheid.“</span><span lang="en">“Find out which spare brush fits our robot vacuum. Tell me later.”</span></li>
+      <li data-z="arbeitet" class="vorgang"><span lang="de">Elektra ruft sofort <code>delegate_task</code> auf. Ohne andere Angabe ist der Zustellweg <code>elektra</code>, Elektra fragt nicht nach. Der Heim-Agent legt die Aufgabe an.</span><span lang="en">Elektra calls <code>delegate_task</code> immediately. If I give no other instruction, the delivery path is <code>elektra</code>, and Elektra does not ask. The home agent creates the task.</span></li>
+      <li data-z="antwortet"><b>Elektra</b><span lang="de">„Der Heim-Agent kümmert sich im Hintergrund. Du siehst das Kuvert, wenn er fertig ist.“</span><span lang="en">“The home agent does it in the background. You will see the envelope when it is ready.”</span></li>
+      <li data-z="meldung" class="vorgang"><span lang="de">Später ist Claude mit der Aufgabe fertig und wählt eine Figur des KI-Telefons als Absender. Der Heim-Agent schickt das Ergebnis als Rückruf an die Bridge. Oben auf dem Display steht das Kuvert, in Bernstein.</span><span lang="en">Later, Claude completes the task and selects a character of the AI telephone as the sender. The home agent sends the result as a call-back to the bridge. The envelope shows at the top of the display, in amber.</span></li>
+      <li data-z="hoert" class="vorgang"><span lang="de">Ich tippe auf das Kuvert. Das Gerät sagt sofort „Hi“.</span><span lang="en">I tap the envelope. The device says “Hi” immediately.</span></li>
+      <li data-z="antwortet"><b>Elektra</b><span lang="de">„Rückruf von Tech-Enthusiast zu Ersatzbürste für den Saugroboter: …“</span><span lang="en">“Rückruf von Tech-Enthusiast zu Ersatzbürste für den Saugroboter: …” (“Call-back from the tech enthusiast about the spare brush for the robot vacuum: …”)</span></li>
+    </ol>
+    <figcaption><span lang="de">Ein Beispiel nach dem Ablauf im Code, keine Mitschrift. Der Punkt links zeigt die Farbe des Rings.</span><span lang="en">An example that follows the sequence in the code. It is not a transcript. The dot on the left shows the colour of the ring.</span></figcaption>
+  </figure>
+  <p><span lang="de">Das <a href="https://dragondiver.github.io/kuechen-display/projekt/">Küchen-Display</a> nutzt dieselbe Bridge. Es ist damit auch Elektra, nur mit größerem Display. Die Bridge liegt in einem privaten Repo.</span><span lang="en">The <a href="https://dragondiver.github.io/kuechen-display/projekt/">kitchen display</a> uses the same bridge. It is also Elektra, with a larger display. The bridge is in a private repository.</span></p>
+</section>
+
+<section class="abschnitt" id="wecken" data-zustand="verbindet">
+  <p class="etikett"><span lang="de">Wake-Word</span><span lang="en">Wake word</span></p>
+  <h2><span lang="de">Sie heißt Elektra und reagiert auf „Hallo ESP“.</span><span lang="en">The name is Elektra. The wake word is “Hallo ESP”.</span></h2>
+  <p><span lang="de">Espressif liefert rund 80 fertige Wake-Word-Modelle mit festen Namen. Elektra ist nicht dabei. Für ein eigenes Wort bleibt nur MultiNet, ein englischer Command-Recognizer. Aus 2 m erkannte das Gerät mit MultiNet nur 8 bis 13 von 20 Rufen.</span><span lang="en">Espressif supplies approximately 80 wake word models with fixed names. Elektra is not one of them. For a custom word, the only option is MultiNet, an English command recognizer. From 2 m, the device recognised only 8 to 13 of 20 tries with MultiNet.</span></p>
+  <p><span lang="de">Espressif trainiert ein eigenes Modell nur, wenn der Kunde die Rechte am Wort bestätigt. Weil „Elektra“ mehrfach als Marke eingetragen ist, kann ich diese Rechte nicht bestätigen. Ende September veröffentlichte Espressif ein deutsches WakeNet10-Modell für „Hallo ESP“. Seit dem 4. Oktober ist das Elektras Wake-Word.</span><span lang="en">Espressif trains a custom model only if the customer confirms the rights to the word. There are several trademark registrations for “Elektra”. Thus I cannot confirm the rights. At the end of September, Espressif released a German WakeNet10 model for “Hallo ESP”. Since 4 October, that is the wake word of Elektra.</span></p>
+  <div class="zahlen">
+    <div class="zahl"><b>8–13/20</b><span lang="de">„Elektra“ über MultiNet, aus 2 m</span><span lang="en">“Elektra” via MultiNet, from 2 m</span></div>
+    <div class="zahl"><b>20/20</b><span lang="de">„Hallo ESP“, aus 2 m (bei 20 bis 21 Rufen)</span><span lang="en">“Hallo ESP”, from 2 m (20 to 21 tries)</span></div>
+    <div class="zahl"><b>0</b><span lang="de">False Triggers in einer Stunde Fernsehen</span><span lang="en">false triggers in one hour of TV</span></div>
+  </div>
+</section>
+
+<section class="abschnitt" id="hoeren" data-zustand="antwortet">
+  <p class="etikett"><span lang="de">Mikrofone</span><span lang="en">Microphones</span></p>
+  <h2><span lang="de">Zwei Mikrofone und ein Kanal mit dem Signal für den Lautsprecher.</span><span lang="en">Two microphones and one channel with the signal for the speaker.</span></h2>
+  <p><span lang="de">Am Anfang mussten wir laut sprechen. Das Board hat zwei MEMS-Mikrofone, die Firmware nutzte nur eines. Ein dritter Kanal am Audio-Chip hat das Signal für den Lautsprecher.</span><span lang="en">At first, we had to speak loudly. The board has two MEMS microphones, but the firmware used only one. A third channel on the audio chip has the signal for the speaker.</span></p>
+  <p><span lang="de">Seit dem 13. September liest die Firmware alle drei Kanäle und macht Source-Separation. Aus 1 bis 4 m erkannte das Gerät vorher 1 von 5 Rufen. Mit dem Threshold aus Patch 05 waren es 4 von 5, mit zwei Mikrofonen 5 von 5.</span><span lang="en">Since 13 September, the firmware reads all three channels and does source separation. From 1 to 4 m, the device first recognised 1 of 5 tries. With the threshold from patch 05, it recognised 4 of 5, and with two microphones 5 of 5.</span></p>
+  <p><span lang="de">Damit Elektra auch beim Sprechen zuhört, muss die Firmware Elektras eigene Stimme aus dem Mikrofon-Signal entfernen. Die Echo-Cancellation läuft seit dem 10. Oktober auf dem Gerät, mit den Werten des Profils esphome-intercom für dieses Board. Das Referenz-Signal kommt von einem Punkt vor dem Verstärker. Deshalb kennt die Echo-Cancellation die Verzerrung des Verstärkers nicht.</span><span lang="en">To let Elektra listen while it speaks, the firmware must remove the voice of Elektra from the microphone signal. Since 10 October, echo cancellation runs on the device, with the values of the esphome-intercom profile for this board. The reference signal comes from a point before the amplifier. Thus the echo cancellation does not know the distortion of the amplifier.</span></p>
+  <p><span lang="de">Die Bridge begrenzt die Lautstärke darum auf 60 %. Im Test bei 70 % erkannte das Sprachmodell sofort Sprache, obwohl keine Person sprach. Bei 60 % kam das nicht vor.</span><span lang="en">As a result, the bridge limits the volume to 60 %. In the test at 70 %, the speech model immediately detected speech, but no person spoke. At 60 %, this did not occur.</span></p>
+</section>
+
+<section class="abschnitt" id="bauen" data-zustand="arbeitet">
+  <p class="etikett"><span lang="de">Selbst bauen</span><span lang="en">Build it</span></p>
+  <h2><span lang="de">Neun Patches gegen xiaozhi-esp32.</span><span lang="en">Nine patches against xiaozhi-esp32.</span></h2>
+  <p><span lang="de">Das Repo enthält nur die Patches. Der Build braucht ESP-IDF 5.5.2. Mit 5.5.1 bricht schon das Konfigurieren ab: „no versions of idf match >=5.5.2“. Anleitung und Fallen stehen in <a href="https://github.com/dragondiver/elektra/blob/main/firmware/README.md"><code>firmware/README.md</code></a>.</span><span lang="en">The repository contains only the patches. The build needs ESP-IDF 5.5.2. With version 5.5.1, the configuration step stops with the error “no versions of idf match >=5.5.2”. Instructions and pitfalls are in <a href="https://github.com/dragondiver/elektra/blob/main/firmware/README.md"><code>firmware/README.md</code></a> (German).</span></p>
+  <table>
+    <thead><tr><th>Patch</th><th><span lang="de">Was er tut</span><span lang="en">What it does</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>02</code></td><td><span lang="de">„Hi“ nach dem Wake-Word, Nachrichten von der Bridge</span><span lang="en">“Hi” after the wake word, messages from the bridge</span></td></tr>
+      <tr><td><code>03</code></td><td><span lang="de">Board: Touch, Akku, die eigene Oberfläche (Ring, Mond, Icons)</span><span lang="en">Board: touch, battery, the custom screen (ring, moon, icons)</span></td></tr>
+      <tr><td><code>04</code></td><td><span lang="de">zwei Mikrofone mit Source-Separation</span><span lang="en">two microphones with source separation</span></td></tr>
+      <tr><td><code>05</code></td><td><span lang="de">mehrere Schreibweisen für ein eigenes Wake-Word, Score-Log</span><span lang="en">several spellings for a custom wake word, score log</span></td></tr>
+      <tr><td><code>06</code></td><td><span lang="de">Wake-Word „Hallo ESP“ (WakeNet10)</span><span lang="en">wake word “Hallo ESP” (WakeNet10)</span></td></tr>
+      <tr><td><code>07</code></td><td><span lang="de">Echo-Cancellation auf dem Gerät, Full-Duplex</span><span lang="en">on-device echo cancellation, full duplex</span></td></tr>
+      <tr><td><code>08</code></td><td><span lang="de">WLAN ohne Power-Save, solange Elektra spricht</span><span lang="en">Wi-Fi power saving off while Elektra speaks</span></td></tr>
+      <tr><td><code>09</code></td><td><span lang="de">„Hi“ auch beim Tipp auf ein Icon</span><span lang="en">“Hi” also when you tap an icon</span></td></tr>
+    </tbody>
+  </table>
+  <p class="leise"><span lang="de">Patch 01 registriert den Touch-Controller. Patch 03 enthält dieselbe Änderung. Deshalb lässt sich Patch 01 nur auf einen sauberen Tree anwenden und nicht nach Patch 03.</span><span lang="en">Patch 01 registers the touch controller. Patch 03 contains the same change. As a result, patch 01 applies only to a clean tree, and not after patch 03.</span></p>
+</section>
+
+</main>
+
+<aside class="buehne" aria-hidden="true">
+  <div>
+    <div class="geraet" id="geraet" data-z="schlaeft">
+      <svg viewBox="0 0 360 360">
+        <circle class="ring" cx="180" cy="180" r="169.5"/>
+        <g class="symbole" transform="translate(163 46)">
+          <rect width="34" height="34" rx="8" fill="#201b16" stroke="#3a322a"/>
+          <path d="M8 11h18v13H8z M8 11l9 7 9-7" fill="none" stroke="#e8a33d" stroke-width="2" stroke-linejoin="round"/>
+        </g>
+        <g class="mitte">
+          <g class="mondbild"><circle cx="180" cy="180" r="46" fill="#241f1a"/><path id="mondlicht" fill="#d9cdbb"/></g>
+        </g>
+      </svg>
+      <img class="figur" src="bilder/figur-hoert.png" alt="">
+    </div>
+    <p class="unterschrift" id="unterschrift"></p>
+  </div>
+</aside>
+</div>
+
+<footer class="fuss">
+  <p><span lang="de">Elektra ist ein privates Bastelprojekt für einen Haushalt, nicht kommerziell. Patches und eigene Dateien stehen unter MIT, wie xiaozhi-esp32. Die Strichfigur stammt aus „La Linea“ von Osvaldo Cavandoli und ist hier zitiert.</span><span lang="en">Elektra is a private, non-commercial hobby project for one household. The patches and my own files are MIT licensed, like xiaozhi-esp32. The line figure comes from “La Linea” by Osvaldo Cavandoli and is quoted here.</span></p>
+  <p><a href="https://github.com/dragondiver/elektra">github.com/dragondiver/elektra</a> · <a href="https://fhuber.com">fhuber.com</a></p>
+</footer>
+</body>
+</html>
