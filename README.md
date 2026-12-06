@@ -2,6 +2,8 @@
 
 Project page (German and English): <https://dragondiver.github.io/elektra/projekt/>
 
+Blog posts about the project: <https://fhuber.com/en/#p-elektra> (English), <https://fhuber.com/#p-elektra> (German).
+
 A small voice assistant for a living room, built on an ESP32-S3 with a round
 touch display. It is a private, non-commercial hobby project for one household.
 The firmware is a patched fork of [xiaozhi-esp32](https://github.com/78/xiaozhi-esp32);
