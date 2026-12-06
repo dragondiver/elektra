@@ -128,3 +128,14 @@ figcaption { margin-top: 8px; font-size: .86rem; color: var(--leise); }
 }
 /* Der Mond steht nur im Schlaf (ZeichneMitte) */
 .geraet:not([data-z="schlaeft"]) .mondbild { display: none; }
+/* Beispiel-Dialog: ein Punkt je Zeile in der Farbe des Rings */
+.dialog ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; border-left: 1px solid var(--kante); }
+.dialog li { position: relative; padding-left: 22px; display: grid; grid-template-columns: 5.2rem 1fr; gap: 12px; }
+.dialog li::before { content: ""; position: absolute; left: -5px; top: .55em; width: 9px; height: 9px; border-radius: 50%; background: var(--f, var(--schlaf)); }
+.dialog li[data-z="hoert"], .dialog li[data-z="arbeitet"] { --f: var(--bernstein); }
+.dialog li[data-z="antwortet"] { --f: var(--gruen); }
+.dialog li[data-z="meldung"] { --f: var(--orange); }
+.dialog li b { font-family: var(--mono); font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--leise); font-weight: 400; padding-top: .3em; }
+.dialog li b i { font-style: normal; }
+.dialog li.vorgang { grid-template-columns: 1fr; color: var(--leise); font-size: .92rem; }
+@media (max-width: 860px) { .dialog li { grid-template-columns: 1fr; gap: 2px; } }
