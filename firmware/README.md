@@ -99,9 +99,7 @@ Seit 12.09.2026 zeichnet `ElektraDisplay` (firmware/elektra_display.cc) den
 Bildschirm: Ein Ring trägt den Zustand (steht im Schlaf still und gedimmt, pulst beim Zuhören,
 dreht beim Arbeiten, grün beim Antworten, orange bei Meldungen), im Schlaf
 steht der Mond in der Mitte (Phase aus dem Datum, bei Neumond nur die Kontur —
-so gewollt), der Akku erscheint erst unter 30 % als Tankanzeige. Entwurf und
-Begründungen: <https://claude.ai/code/artifact/14f2daee-7ce8-425f-8f2f-381b8c1bbce9>,
-Spec im Bridge-Repo.
+so gewollt), der Akku erscheint erst unter 30 % als Tankanzeige.
 
 Die Klasse erbt von `SpiLcdDisplay` und überschreibt **alle** virtuellen
 Methoden, die auf die Statusleiste oder das Emoji-Gesicht zugreifen — auch
@@ -137,8 +135,8 @@ Seit 13.09.2026 spricht die Firmware einen eigenen Nachrichtentyp
 | Bridge → Gerät | `{"symbole":[{"art":"rueckruf","anzahl":2,"alter_min":5}, …]}` | Symbolzeile 46 px vom oberen Rand: Kuvert (Rückruf), Glocke (Erinnerung), Zähler ab 2, Farbe nach Alter (Bernstein < 1 h, leise < 24 h, sonst ausgegraut) |
 | Gerät → Bridge | `{"tipp":"rueckruf"}` | Tipp auf ein Symbol (`ElektraDisplay::SymbolAn`) — die Bridge liest die älteste Nachricht der Art vor und quittiert sie |
 
-Die Bridge nimmt Nachrichten per `POST /rundfunk/nachricht` an (Vertrag wie
-telefon-ai `rueckruf.py`, plus `art`), Token in `RUNDFUNK_AGENT_TOKEN`.
+Rückrufe, Erinnerungen und Warnungen sammelt die Bridge und schickt sie dem
+Gerät als `symbole`.
 
 ## Was unser Bau anders macht
 
@@ -146,8 +144,8 @@ telefon-ai `rueckruf.py`, plus `art`), Token in `RUNDFUNK_AGENT_TOKEN`.
 |---|---|
 | `01-touch-anmelden.patch` (Teil 1: Touch anmelden) | Der Board-Treiber setzt den CST816 nur über den Portexpander zurück und meldet ihn **nie bei LVGL an** — deshalb reagiert der Bildschirm im Release-Image nicht. Das Muster stammt vom Schwesterboard `esp32-s3-touch-lcd-1.83`, das denselben Controller korrekt anmeldet. Die Pins standen längst in `config.h` (`TP_PIN_NUM_INT` = GPIO 4, Reset über den TCA9554). |
 | `02-hi-nach-wake-word.patch` + `hi.ogg` | Nach dem Wake-Word sagt das Gerät sofort „Hi" — lokal, ohne Cloud-Runde, in Elektras Stimme (OpenAI `gpt-4o-mini-tts`, Stimme `marin`, 0,36 s, −9 dB). Die Firmware spielt in allen Zuhör-Pfaden ein Plopp, nur nicht in dem mit `CONFIG_SEND_WAKE_WORD_DATA`, den wir benutzen — das Gespräch begann für den Sprecher unsichtbar. Der Cloud-Gruß der Bridge ist seitdem aus (`begruessung_s=0`). |
-| `04-mikrofon-agc.patch` + Mikrofon-Gain 37,5 dB in Patch 03 | Man musste laut sprechen (13.09.2026). Das Board hat zwei MEMS-Mikrofone (MIC1, MIC2 am ES7210) und den Lautsprecher-Rückweg an MIC3; die Firmware nutzte nur MIC1 + Rückweg. Jetzt liest der Codec drei TDM-Slots (Reihenfolge MIC1, MIC3, MIC2 → AFE-Format `MRM`, neues Feld `input_format()` am Codec), und das AFE läuft mit zwei Mikrofonen als `AFE_TYPE_SR` mit Quellentrennung (`AEC → SE(BSS) → VAD`); `AFE_TYPE_VC` kann nur ein Mikrofon. Analoger Gain zunächst 37,5 dB auf beiden, seit dem Abend wieder 30 dB: aus der Nähe übersteuerte das Signal (Pegelspitze 32768 in genau den Sitzungen mit Verhörern wie „Milch“ statt „Mail“); das Wake-Word aus der Ferne bekommt seine Verstärkung digital im Erkenner (Patch 05, `WAKE_GAIN`). **Falle:** schaltet man in dieser Kette die AEC ab (wie die Firmware es im Zuhören tat), liefert das AFE dreifach verschachtelten Müll — Wake-Word ging noch, OpenAI verstand nichts mehr (13.09., 13:00–13:50); mit AEC dauerhaft an ist die Ausgabe sauber. Diagnose über `RUNDFUNK_MITSCHNITT=<Verzeichnis>` in der Bridge (WAV je Sitzung) und Autokorrelation bei Lag 3. Messung aus 1–4 m: vorher 1 von 5 Rufen, mit Schwelle 4 (Patch 05) 4 von 5, mit zwei Mikrofonen **5 von 5**. Die WebRTC-AGC aus dem ersten Wurf ist im SR-Typ nicht in der Kette; die Bridge verstärkt trotzdem nicht mehr (`RUNDFUNK_MIKROFON_GAIN`, Standard 1,0). |
-| `08-wlan-beim-sprechen.patch` | Vorlesen per Tipp, Warnung und Clip hakten, das Gespräch nicht (5.11.2026). Der Audiokanal bleibt offen und das WLAN im Stromsparen (`WIFI_PS_MAX_MODEM`); auf `PERFORMANCE` kam es nur über das Zuhören. Jetzt schaltet `tts start` auf `PERFORMANCE`, `schlafen` immer zurück auf `LOW_POWER`, auch aus dem Leerlauf. Ping-Median beim Vorlesen 274 → 5 ms, Leerlauf unverändert rund 400 ms. Danach reichen `RUNDFUNK_STARTPUFFER`/`RUNDFUNK_VORLAUF` auf dem Standard 3/3. |
+| `04-mikrofon-agc.patch` + Mikrofon-Gain 37,5 dB in Patch 03 | Man musste laut sprechen (13.09.2026). Das Board hat zwei MEMS-Mikrofone (MIC1, MIC2 am ES7210) und den Lautsprecher-Rückweg an MIC3; die Firmware nutzte nur MIC1 + Rückweg. Jetzt liest der Codec drei TDM-Slots (Reihenfolge MIC1, MIC3, MIC2 → AFE-Format `MRM`, neues Feld `input_format()` am Codec), und das AFE läuft mit zwei Mikrofonen als `AFE_TYPE_SR` mit Quellentrennung (`AEC → SE(BSS) → VAD`); `AFE_TYPE_VC` kann nur ein Mikrofon. Analoger Gain zunächst 37,5 dB auf beiden, seit dem Abend wieder 30 dB: aus der Nähe übersteuerte das Signal (Pegelspitze 32768 in genau den Sitzungen mit Verhörern wie „Milch“ statt „Mail“); das Wake-Word aus der Ferne bekommt seine Verstärkung digital im Erkenner (Patch 05, `WAKE_GAIN`). **Falle:** schaltet man in dieser Kette die AEC ab (wie die Firmware es im Zuhören tat), liefert das AFE dreifach verschachtelten Müll — Wake-Word ging noch, OpenAI verstand nichts mehr (13.09., 13:00–13:50); mit AEC dauerhaft an ist die Ausgabe sauber. Diagnose über Mitschnitte der Bridge (WAV je Sitzung) und Autokorrelation bei Lag 3. Messung aus 1–4 m: vorher 1 von 5 Rufen, mit Schwelle 4 (Patch 05) 4 von 5, mit zwei Mikrofonen **5 von 5**. Die WebRTC-AGC aus dem ersten Wurf ist im SR-Typ nicht in der Kette; die Bridge verstärkt trotzdem nicht mehr. |
+| `08-wlan-beim-sprechen.patch` | Vorlesen per Tipp, Warnung und Clip hakten, das Gespräch nicht (5.11.2026). Der Audiokanal bleibt offen und das WLAN im Stromsparen (`WIFI_PS_MAX_MODEM`); auf `PERFORMANCE` kam es nur über das Zuhören. Jetzt schaltet `tts start` auf `PERFORMANCE`, `schlafen` immer zurück auf `LOW_POWER`, auch aus dem Leerlauf. Ping-Median beim Vorlesen 274 → 5 ms, Leerlauf unverändert rund 400 ms. Danach reichen Startpuffer und Vorlauf der Bridge auf dem Standard 3/3. |
 | `09-hi-beim-symboltipp.patch` | Vom Tipp aufs Kuvert bis zur Meldung vergehen 3,3–4,5 s, davon 1,3–2,3 s für die Verbindung zu Live (6.11.2026). Beim Wake-Word dauert die Verbindung genauso lange, dort überbrückt das „Hi“ die Wartezeit. Beim Symbol-Tipp spielt das Gerät jetzt dasselbe „Hi“, aber nur aus dem Leerlauf und nur bei offener Leitung. Die Meldung beginnt dadurch nicht früher; die Bridge wartet weiter `HI_S` = 0,6 s, damit sich beides nicht überlappt. |
 | `elektra_display.cc`, `SymbolAn` | Im Leerlauf zählt seit 6.11.2026 das ganze obere Drittel (y < 120) als Tipp aufs Symbol, links und rechts der Zeile greift die äußerste Kachel. Vorher begann ein knapper Fehltipp ein Gespräch: „Hi“, 8 s Stille, nichts vorgelesen. Im Gespräch bleibt die enge Zone, damit der Tipp-Stopp frei bleibt. |
 | `05-wake-word-schreibweisen.patch` | `CONFIG_CUSTOM_WAKE_WORD` nimmt mehrere Schreibweisen (`;`), alle wecken; MultiNet meldet ab 3 % ins Log (`unter Schwelle … nicht ausgeloest`), ausgelöst wird ab `CONFIG_CUSTOM_WAKE_WORD_THRESHOLD`. So lässt sich die Erkennung ohne Ratespiel messen. |
@@ -284,32 +282,3 @@ zusätzlich an das Eingabegerät selbst (`lv_indev.c`, `send_event`), egal
 welches Objekt getroffen wurde — `lv_indev_add_event_cb` auf dem Rückgabewert
 von `lvgl_port_add_touch` ist deshalb der robuste Ort. Verifiziert 12.09.2026:
 Tippen → `idle -> connecting` in 60 ms → Gespräch.
-
-## Entwurf für die Bildschirmoberfläche
-
-Sechs Zustände, maßstabsgetreu gerendert (360 Pixel, so groß wie das Panel):
-<https://claude.ai/code/artifact/14f2daee-7ce8-425f-8f2f-381b8c1bbce9>
-
-**Nichts davon ist auf dem Gerät.** Bildschirmdesign blind zu flashen ist keine
-gute Idee — wer es baut, sieht das Ergebnis nicht. Der Entwurf ist zum Ansehen
-und Entscheiden da.
-
-Die tragende Idee: **Der Ring trägt den Zustand.** Aus drei Metern liest niemand
-eine Statuszeile, aber eine Randfarbe und eine Drehung sieht man über die ganze
-Zimmerbreite. Der Text in der Mitte ist für den Meter davor. Praktischer
-Nebeneffekt: Ohne Grafikbeschleuniger ist ein `lv_arc` mit animiertem
-Startwinkel das Einzige, was auf 360 × 360 flüssig laufen kann — eine
-Neuzeichnung des ganzen Bildschirms wäre es nicht.
-
-Vier Festlegungen stecken darin, jede umkehrbar:
-
-1. **Uhr statt Gesicht** im Ruhezustand — eine Uhr wird täglich benutzt, ein
-   Emoji-Gesicht nach zehn Minuten nicht mehr.
-2. **Zwei Werte in der Fußzeile**, nicht acht. Badtemperatur und Fensterkontakt.
-3. **Mitgeschriebene Sätze** — weil die Spracherkennung aus „Jarvis" ein
-   „Çavuş" machte und das nur im Protokoll sichtbar war.
-4. **Kein Kachel-Bedienfeld** — neun Geräte passen nicht auf einen Kreis, und
-   wer davorsteht, kann sprechen.
-
-Aufwand für die Zustände 1 bis 5: eine eigene Display-Klasse neben
-`LcdDisplay`, geschätzt 250 Zeilen C++, ohne neue Abhängigkeit.

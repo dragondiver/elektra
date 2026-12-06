@@ -1,7 +1,5 @@
 // elektra_display.h — rundfunk: der Bildschirm des Wohnzimmergeraets.
 //
-// Entwurf: https://claude.ai/code/artifact/14f2daee-7ce8-425f-8f2f-381b8c1bbce9
-// Spec:    docs/superpowers/specs/2026-09-12-elektra-display-design.md (rundfunk)
 //
 // Ein Ring traegt den Zustand (Farbe und Bewegung reichen ueber die
 // Zimmerbreite); in der Mitte steht im Schlaf der Mond. Erbt von SpiLcdDisplay, damit LVGL-Init, Panel und Lock bleiben —
